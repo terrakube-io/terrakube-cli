@@ -90,7 +90,7 @@ jobs:
       attestations: write # build provenance for each archive
     steps:
       - name: Sign the release archives
-        uses: jdx/packslip@9d5b1c469ba90d26b6dbd0a0162e84a95da524d5 # v1.11.5
+        uses: jdx/packslip@512beebdbf8d4ecd2e60b4b4376909abcb49c609 # v1.12.0
         with:
           download: terrakube_*_*.tar.gz terrakube_*_*.zip
           bin: terrakube
