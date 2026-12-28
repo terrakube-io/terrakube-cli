@@ -162,6 +162,10 @@ func routeServer(t *testing.T, typ string) (reqs func() []string) {
 		got = append(got, r.Method+" "+r.URL.Path)
 		mu.Unlock()
 		switch {
+		case typ == "reference" && strings.HasSuffix(r.URL.Path, "/collection/"+routeParents[1]):
+			w.Header().Set("Content-Type", "application/vnd.api+json")
+			_, _ = fmt.Fprintf(w, `{"data":{"type":"collection","id":%q}}`, routeParents[1])
+			return
 		case r.Method == http.MethodDelete:
 			w.WriteHeader(http.StatusNoContent)
 			return
@@ -173,6 +177,14 @@ func routeServer(t *testing.T, typ string) (reqs func() []string) {
 		w.Header().Set("Content-Type", "application/vnd.api+json")
 		if r.Method == http.MethodPost {
 			w.WriteHeader(http.StatusCreated)
+		}
+		if typ == "job" || typ == "reference" {
+			ws := routeParents[1]
+			if typ == "reference" {
+				ws = routeParents[2]
+			}
+			_, _ = fmt.Fprintf(w, `{"data":{"type":%q,"id":%q,"relationships":{"workspace":{"data":{"type":"workspace","id":%q}},"collection":{"data":{"type":"collection","id":%q}}}}}`, typ, routeID, ws, routeParents[1])
+			return
 		}
 		_, _ = fmt.Fprintf(w, `{"data":{"type":%q,"id":%q,"attributes":{}}}`, typ, routeID)
 	}))
@@ -233,8 +245,18 @@ func TestResourceRoutes(t *testing.T) {
 				if out, err := executeCommand(full...); err != nil {
 					t.Fatalf("%v: %v (out=%q)", full, err, out)
 				}
-				if got := reqs(); !slices.Equal(got, []string{want}) {
-					t.Errorf("%v\n got requests %q\nwant requests %q", full, got, []string{want})
+				expected := []string{want}
+				if c.cmd == "job" && (verb == "delete" || verb == "update") {
+					expected = []string{"GET " + item, want}
+				}
+				if c.cmd == "collection-reference" && (verb == "get" || verb == "update" || verb == "delete") {
+					expected = []string{"GET " + strings.TrimSuffix(base, "/reference"), "GET " + item}
+					if verb != "get" {
+						expected = append(expected, want)
+					}
+				}
+				if got := reqs(); !slices.Equal(got, expected) {
+					t.Errorf("%v\n got requests %q\nwant requests %q", full, got, expected)
 				}
 			})
 		}

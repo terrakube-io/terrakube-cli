@@ -43,8 +43,8 @@ func TestCmdCollectionReferenceListE2E(t *testing.T) {
 	if !strings.Contains(out, "cr1a2b3c") {
 		t.Errorf("expected output to contain reference ID 'cr1a2b3c', got: %s", out)
 	}
-	if !strings.Contains(out, "cr2b3c4d") {
-		t.Errorf("expected output to contain reference ID 'cr2b3c4d', got: %s", out)
+	if strings.Contains(out, "cr2b3c4d") {
+		t.Errorf("unexpected reference ID 'cr2b3c4d', got: %s", out)
 	}
 }
 
@@ -52,6 +52,10 @@ func TestCmdCollectionReferenceGetE2E(t *testing.T) {
 	resetGlobalFlags()
 
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.URL.Path, "/collection/") && !strings.Contains(r.URL.Path, "/reference") {
+			_ = jsonapi.MarshalPayload(w, testutil.FixtureCollection())
+			return
+		}
 		if r.Method != http.MethodGet {
 			t.Errorf("expected GET, got %s", r.Method)
 		}
@@ -139,6 +143,14 @@ func TestCmdCollectionReferenceDeleteE2E(t *testing.T) {
 	resetGlobalFlags()
 
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/reference/") {
+			_ = jsonapi.MarshalPayload(w, testutil.FixtureCollectionReference())
+			return
+		}
+		if strings.Contains(r.URL.Path, "/collection/") && !strings.Contains(r.URL.Path, "/reference") {
+			_ = jsonapi.MarshalPayload(w, testutil.FixtureCollection())
+			return
+		}
 		if r.Method != http.MethodDelete {
 			t.Errorf("expected DELETE, got %s", r.Method)
 		}

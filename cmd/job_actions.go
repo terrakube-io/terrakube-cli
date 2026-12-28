@@ -53,12 +53,12 @@ func newJobActionCmd(a jobAction) *cobra.Command {
 				return err
 			}
 			ctx := getContext()
-			ids, err := resource.ResolveScope(ctx, client, cmd, orgScope)
+			ids, err := resource.ResolveScope(ctx, client, cmd, jobParents)
 			if err != nil {
 				return err
 			}
 			jobID := args[0]
-			job, err := client.Jobs.Get(ctx, ids[0], jobID)
+			job, err := scopedJob(ctx, client, ids, jobID)
 			if err != nil {
 				return err
 			}
@@ -72,6 +72,6 @@ func newJobActionCmd(a jobAction) *cobra.Command {
 			return outputpkg.Render(os.Stdout, updated, output)
 		},
 	}
-	resource.AddScopeFlags(cmd, orgScope)
+	resource.AddScopeFlags(cmd, jobParents)
 	return cmd
 }

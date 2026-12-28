@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 	"os"
 
 	"github.com/spf13/cobra"
@@ -20,24 +21,7 @@ func init() {
 		},
 		Name:    "job",
 		Aliases: []string{"jobs"},
-		Parents: []resource.ParentScope{
-			{
-				Name:      "organization",
-				Flag:      "organization",
-				ShortFlag: "o",
-				Aliases:   []string{"org"},
-				IDFlag:    "organization-id",
-				Resolver:  orgResolver,
-			},
-			{
-				Name:      "workspace",
-				Flag:      "workspace",
-				ShortFlag: "w",
-				Aliases:   []string{"ws"},
-				IDFlag:    "workspace-id",
-				Resolver:  workspaceResolver,
-			},
-		},
+		Parents: jobParents,
 		Fields: []resource.FieldDef{
 			{StructField: "TemplateReference", Flag: "template-reference", Short: "t", Type: resource.String, Required: true, Resolver: templateResolver, Description: "Template to run, by name or ID"},
 			{StructField: "Output", Flag: "job-output", Type: resource.String, Hidden: true, Description: "Job output log (executor only)"},
@@ -53,21 +37,39 @@ func init() {
 			{StructField: "Variables", Flag: "variables", Type: resource.StringMap, Description: "Run variable for this job only"},
 		},
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.Job, error) {
-			return c.Jobs.List(ctx, pIDs[0], opts)
+			jobs, err := c.Jobs.List(ctx, pIDs[0], workspaceOptions(opts, pIDs[1]))
+			if err != nil || pIDs[1] == "" {
+				return jobs, err
+			}
+			selected := jobs[:0]
+			for _, j := range jobs {
+				if matchesWorkspace(j.Workspace, pIDs[1]) {
+					selected = append(selected, j)
+				}
+			}
+			clear(jobs[len(selected):])
+			return selected, nil
 		},
 		Get: func(ctx context.Context, c *terrakube.Client, pIDs []string, id string) (*terrakube.Job, error) {
-			return c.Jobs.Get(ctx, pIDs[0], id)
+			return scopedJob(ctx, c, pIDs, id)
 		},
 		Create: func(ctx context.Context, c *terrakube.Client, pIDs []string, p terrakube.Patch) (*terrakube.Job, error) {
-			if len(pIDs) > 1 && pIDs[1] != "" {
-				p.Relationships = map[string]terrakube.Relationship{"workspace": {Type: "workspace", ID: &pIDs[1]}}
+			if pIDs[1] == "" {
+				return nil, errors.New("--workspace is required to create a job")
 			}
+			p.Relationships = map[string]terrakube.Relationship{"workspace": {Type: "workspace", ID: &pIDs[1]}}
 			return c.Jobs.CreateFields(ctx, pIDs[0], p)
 		},
 		Update: func(ctx context.Context, c *terrakube.Client, pIDs []string, id string, p terrakube.Patch) (*terrakube.Job, error) {
+			if err := checkJobWorkspace(ctx, c, pIDs, id); err != nil {
+				return nil, err
+			}
 			return c.Jobs.UpdateFields(ctx, pIDs[0], id, p)
 		},
 		Delete: func(ctx context.Context, c *terrakube.Client, pIDs []string, id string) error {
+			if err := checkJobWorkspace(ctx, c, pIDs, id); err != nil {
+				return err
+			}
 			return c.Jobs.Delete(ctx, pIDs[0], id)
 		},
 		// Only executor or super-service tokens may call these; the server answers 403 otherwise.

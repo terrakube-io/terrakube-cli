@@ -53,7 +53,7 @@ func init() {
 			return c.NotificationConfigurations.List(ctx, pIDs[0], opts)
 		},
 		Get: func(ctx context.Context, c *terrakube.Client, pIDs []string, id string) (*terrakube.NotificationConfiguration, error) {
-			return c.NotificationConfigurations.Get(ctx, pIDs[0], id)
+			return scopedNotification(ctx, c, pIDs, id)
 		},
 		Create: func(ctx context.Context, c *terrakube.Client, pIDs []string, p terrakube.Patch) (*terrakube.NotificationConfiguration, error) {
 			if len(pIDs) > 1 && pIDs[1] != "" {
@@ -62,9 +62,19 @@ func init() {
 			return c.NotificationConfigurations.CreateFields(ctx, pIDs[0], p)
 		},
 		Update: func(ctx context.Context, c *terrakube.Client, pIDs []string, id string, p terrakube.Patch) (*terrakube.NotificationConfiguration, error) {
+			if pIDs[1] != "" {
+				if _, err := scopedNotification(ctx, c, pIDs, id); err != nil {
+					return nil, err
+				}
+			}
 			return c.NotificationConfigurations.UpdateFields(ctx, pIDs[0], id, p)
 		},
 		Delete: func(ctx context.Context, c *terrakube.Client, pIDs []string, id string) error {
+			if pIDs[1] != "" {
+				if _, err := scopedNotification(ctx, c, pIDs, id); err != nil {
+					return err
+				}
+			}
 			return c.NotificationConfigurations.Delete(ctx, pIDs[0], id)
 		},
 	})
