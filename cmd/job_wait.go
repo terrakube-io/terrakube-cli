@@ -48,14 +48,17 @@ Exit codes: 0 completed or noChanges, 1 error, 2 failed, rejected or cancelled, 
 				return err
 			}
 			ctx := getContext()
-			ids, err := resource.ResolveScope(ctx, client, cmd, orgScope)
+			ids, err := resource.ResolveScope(ctx, client, cmd, jobParents)
 			if err != nil {
+				return err
+			}
+			if err := checkJobWorkspace(ctx, client, ids, args[0]); err != nil {
 				return err
 			}
 			return waitForJob(ctx, client, ids[0], args[0], timeout)
 		},
 	}
-	resource.AddScopeFlags(cmd, orgScope)
+	resource.AddScopeFlags(cmd, jobParents)
 	cmd.Flags().Duration("timeout", 0, "give up after this long, e.g. 30m (0 waits without a limit)")
 	return cmd
 }

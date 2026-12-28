@@ -40,8 +40,11 @@ ends; the exit code then follows the job (see: job wait).`,
 				return err
 			}
 			ctx := getContext()
-			ids, err := resource.ResolveScope(ctx, client, cmd, orgScope)
+			ids, err := resource.ResolveScope(ctx, client, cmd, jobParents)
 			if err != nil {
+				return err
+			}
+			if err := checkJobWorkspace(ctx, client, ids, args[0]); err != nil {
 				return err
 			}
 			orgID, jobID := ids[0], args[0]
@@ -84,7 +87,7 @@ ends; the exit code then follows the job (see: job wait).`,
 			return jobResult(ctx, client, orgID, jobID)
 		},
 	}
-	resource.AddScopeFlags(cmd, orgScope)
+	resource.AddScopeFlags(cmd, jobParents)
 	cmd.Flags().Int("step", 0, "print only this step (its step number, e.g. 100)")
 	cmd.Flags().Bool("follow", false, "stream the running step until the job ends")
 	return cmd

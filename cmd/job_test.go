@@ -39,8 +39,8 @@ func TestCmdJobListE2E(t *testing.T) {
 	if !strings.Contains(out, "plan") {
 		t.Errorf("expected output to contain 'plan', got: %s", out)
 	}
-	if !strings.Contains(out, "Apply complete") {
-		t.Errorf("expected output to contain 'Apply complete', got: %s", out)
+	if strings.Contains(out, "Apply complete") {
+		t.Errorf("unexpected unscoped job 'Apply complete', got: %s", out)
 	}
 }
 
@@ -152,7 +152,7 @@ func TestCmdJobDeleteE2E(t *testing.T) {
 	ts := setupTestServer(handler)
 	defer ts.Close()
 
-	out, err := executeCommand("job", "delete", "--organization-id", "a1b2c3d4-e5f6-7890-abcd-ef1234567890", "--workspace-id", "d4e5f6a7-b8c9-0123-defa-234567890123", "--id", "job-del")
+	out, err := executeCommand("job", "delete", "--organization-id", "a1b2c3d4-e5f6-7890-abcd-ef1234567890", "--id", "job-del")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

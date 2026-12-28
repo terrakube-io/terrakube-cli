@@ -412,6 +412,8 @@ func FixtureCollectionItemList() []*terrakube.CollectionItem {
 
 func FixtureCollectionReference() *terrakube.CollectionReference {
 	return &terrakube.CollectionReference{
+		Workspace:   &terrakube.Workspace{ID: "b2c3d4e5-f6a7-8901-bcde-f12345678901"},
+		Collection:  &terrakube.Collection{ID: "d4e5f6a7-b8c9-0123-defa-234567890123"},
 		ID:          "cr1a2b3c-d4e5-6789-abcd-ef1234567890",
 		Description: strPtr("Production workspace reference"),
 	}
