@@ -291,7 +291,7 @@ bats tests/e2e_operations.bats
 
 #### Release regressions on Terrakube 2.34.3
 
-Use only a disposable instance with a fresh database. The suite changes data and inserts synthetic service records for a history, a step and a failed soft policy. Destroy the instance after testing. It does not require a real cloud run.
+Install Python 3 for the policy exemption expiry fixture. Use only a disposable instance with a fresh database. The suite changes data and inserts synthetic service records for a history, a step and a failed soft policy. Destroy the instance after testing. It does not require a real cloud run.
 
 For the read-only scenario, create a team in this organization with job management disabled. Export `TERRAKUBE_READER_TOKEN` for a member with read access and no elevated roles. The scenario skips when the token is absent. Use a workspace without a project for `WORKSPACE_ID`.
 

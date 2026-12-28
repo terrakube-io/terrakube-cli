@@ -8,6 +8,7 @@ setup() {
     export HOME="$BATS_TEST_TMPDIR"
     unset TERRAKUBE_ORGANIZATION TERRAKUBE_ORGANIZATION_ID TERRAKUBE_WORKSPACE TERRAKUBE_WORKSPACE_ID TERRAKUBE_OUTPUT
     template_trigger=
+    exemption= policy=
     org=(-o "$ORG_ID")
     ws=("${org[@]}" -w "$WORKSPACE_ID")
     other=("${org[@]}" -w "$OTHER_WORKSPACE_ID")
@@ -21,6 +22,8 @@ teardown() {
     local failed=0
     if [[ -n $trigger ]]; then tk run-trigger delete "${ws[@]}" --id "$trigger" >/dev/null || failed=1; fi
     cleanup() { tk "$@" >/dev/null || failed=1; }
+    if [[ -n $exemption ]]; then cleanup policy-exemption delete "${org[@]}" --id "$exemption"; fi
+    if [[ -n $policy ]]; then cleanup policy-set delete "${org[@]}" --id "$policy"; fi
     if [[ -n $template_trigger ]]; then cleanup run-trigger delete "${ws[@]}" --id "$template_trigger"; fi
     if [[ -n $restore_ws ]]; then
         cleanup workspace update "${org[@]}" --id "$WORKSPACE_ID" --project "" --description "$original_description"
@@ -259,4 +262,14 @@ wait_for_mode() {
     TERRAKUBE_ORGANIZATION=unused TERRAKUBE_WORKSPACE=unused tk run-trigger list --all --filter "id==$trigger" --sort=-id --include sourceWorkspace |
         jq -e --arg id "$trigger" --arg source "$OTHER_WORKSPACE_ID" '([.data[].id] == [$id]) and any(.included[]; .id == $source)'
     tk run-trigger list --all --filter "id==$trigger;enabled==true" | jq -e 'length == 0'
+}
+
+@test "a required policy set cannot be cleared from an exemption" {
+    policy=$(tk policy-set create "${org[@]}" --name "$key" --repository https://example.invalid/policy --enforcement-level ADVISORY --global=false | jq -er .id)
+    expiry=$(python3 -c 'from datetime import datetime, timezone, timedelta; print((datetime.now(timezone.utc)+timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ"))')
+    exemption=$(tk policy-exemption create "${org[@]}" --policy-set "$policy" --rule test --justification fixture --ticket TEST-1 --expires-at "$expiry" --workspace "$WORKSPACE_ID" | jq -er .id)
+    run tk policy-exemption update "${org[@]}" --id "$exemption" --policy-set ""
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"--policy-set cannot be blank"* ]]
+    tk policy-exemption get "${org[@]}" --id "$exemption" | jq -e --arg id "$policy" '.relationships.policySet.data.id == $id'
 }

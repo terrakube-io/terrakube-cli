@@ -807,6 +807,9 @@ func addRelationships[T any](ctx context.Context, client *terrakube.Client, cmd 
 			continue
 		}
 		val := flag.Value.String()
+		if f.Required && strings.TrimSpace(val) == "" {
+			return fmt.Errorf("--%s cannot be blank", f.Flag)
+		}
 		if val == "" {
 			p.Relationships[name] = terrakube.Relationship{}
 			continue

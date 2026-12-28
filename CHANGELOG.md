@@ -20,6 +20,7 @@ All notable changes to the Terrakube CLI are listed here. The format follows [Ke
 
 - `action create` now validates `--action`, `--category`, `--display-criteria`, `--label`, `--type` and `--version` alongside `--name` and `--id`. Supply `--path` on `webhook-event create`. Valid path types are PATTERN and REGEX.
 - Supply `--template-reference` and any optional `--variables` on job creation and `--source` on run-trigger creation. Updates reject these flags. Executor-only step updates are hidden from help.
+- A policy exemption must retain a policy set. Omit `--policy-set` to keep the current link or supply a replacement. Blank values are rejected.
 
 ### Removed
 
