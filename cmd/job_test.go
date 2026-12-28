@@ -309,3 +309,9 @@ func TestCmdJobCreateSendsOnlySetFlags(t *testing.T) {
 		t.Errorf("expected only templateReference and refreshOnly=true, got %v", attrs)
 	}
 }
+
+func TestJobComments(t *testing.T) {
+	if attrs := captureJobCreate(t, "--comments", "reviewed"); attrs["comments"] != "reviewed" {
+		t.Fatalf("unexpected attributes: %v", attrs)
+	}
+}
