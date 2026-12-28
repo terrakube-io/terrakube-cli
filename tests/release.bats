@@ -150,6 +150,8 @@ tk() { "$TERRAKUBE_BIN" "$@"; }
     second=$(tk project create "${org[@]}" --name "$key-b" | jq -er .id)
     restore_ws=1
     tk workspace update "${org[@]}" --id "$WORKSPACE_ID" --project "$first"
+    TERRAKUBE_ORGANIZATION=unused tk workspace list --all --include " organization , project " |
+        jq -e --arg org "$ORG_ID" --arg p "$first" --arg name "$key-a" 'any(.included[]; .id == $org) and any(.included[]; .id == $p and .attributes.name == $name)'
     tk workspace update "${org[@]}" --id "$WORKSPACE_ID" --description "$key"
     tk workspace get "${org[@]}" --id "$WORKSPACE_ID" | jq -e --arg id "$first" '.relationships.project.data.id == $id'
     tk workspace update "${org[@]}" --id "$WORKSPACE_ID" --project "$second"
