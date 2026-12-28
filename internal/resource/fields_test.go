@@ -163,3 +163,18 @@ func TestCheckFields_NewTypes(t *testing.T) {
 		})
 	}
 }
+
+func TestFileChoices(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "choice")
+	cfg := extraConfig(new(terrakube.Patch))
+	cfg.Fields[0].Choices = []string{"PATTERN", "REGEX"}
+	for _, value := range []string{"PATTERN", "REGEX", "GLOB"} {
+		if err := os.WriteFile(path, []byte(value), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		_, err := runCmd(t, cfg, "create", "--organization", testOrgID, "--body-file", path)
+		if (err != nil) != (value == "GLOB") {
+			t.Errorf("%s: %v", value, err)
+		}
+	}
+}

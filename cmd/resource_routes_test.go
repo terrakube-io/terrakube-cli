@@ -307,3 +307,27 @@ func TestResourceRoutesCoverAllResources(t *testing.T) {
 		}
 	}
 }
+
+func TestReleaseCommandValidation(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"action", "create", "--name", "docs", "--id", "docs"}, `"action", "category", "display-criteria", "label", "type", "version"`},
+		{[]string{"webhook-event", "create", "-o", routeParents[0], "-w", routeParents[1], "--webhook", routeParents[2]}, `"path"`},
+		{[]string{"webhook-event", "create", "-o", routeParents[0], "-w", routeParents[1], "--webhook", routeParents[2], "--path", "*", "--path-type", "GLOB"}, "PATTERN, REGEX"},
+		{[]string{"run-trigger", "update", "--source", routeParents[0]}, "unknown flag: --source"},
+	} {
+		resetGlobalFlags()
+		ts := setupTestServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("unexpected request") }))
+		_, err := executeCommand(tc.args...)
+		ts.Close()
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%v: %v", tc.args, err)
+		}
+	}
+	step, _, err := rootCmd.Find([]string{"step", "update"})
+	if err != nil || step.Name() != "update" || !step.Hidden {
+		t.Error("expected hidden step update")
+	}
+}

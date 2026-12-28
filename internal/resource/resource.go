@@ -650,9 +650,6 @@ func setFieldFromFlag(cmd *cobra.Command, f FieldDef, obj any) error {
 		// Sent as a relationship by addRelationships, not stored in the struct.
 	case String:
 		val, _ := cmd.Flags().GetString(f.Flag)
-		if len(f.Choices) > 0 && !slices.Contains(f.Choices, val) {
-			return fmt.Errorf("--%s must be one of %s", f.Flag, strings.Join(f.Choices, ", "))
-		}
 		if f.FileFlag != "" && cmd.Flags().Changed(f.FileFlag) {
 			path, _ := cmd.Flags().GetString(f.FileFlag)
 			b, err := os.ReadFile(path) //nolint:gosec // the user names the file to send
@@ -660,6 +657,9 @@ func setFieldFromFlag(cmd *cobra.Command, f FieldDef, obj any) error {
 				return fmt.Errorf("--%s: %w", f.FileFlag, err)
 			}
 			val = string(b)
+		}
+		if len(f.Choices) > 0 && !slices.Contains(f.Choices, val) {
+			return fmt.Errorf("--%s must be one of %s", f.Flag, strings.Join(f.Choices, ", "))
 		}
 		if err := setStringField(field, val); err != nil {
 			return fmt.Errorf("--%s: %w", f.Flag, err)
