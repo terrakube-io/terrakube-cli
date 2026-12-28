@@ -24,7 +24,7 @@ func init() {
 		Parents: jobParents,
 		Fields: []resource.FieldDef{
 			{StructField: "Comments", Flag: "comments", Type: resource.String, Description: "Job comments"},
-			{StructField: "TemplateReference", Flag: "template-reference", Short: "t", Type: resource.String, Required: true, Resolver: templateResolver, Description: "Template to run, by name or ID"},
+			{StructField: "TemplateReference", Flag: "template-reference", CreateOnly: true, Short: "t", Type: resource.String, Required: true, Resolver: templateResolver, Description: "Template to run, by name or ID"},
 			{StructField: "Output", Flag: "job-output", Type: resource.String, Hidden: true, Description: "Job output log (executor only)"},
 			{StructField: "Status", Flag: "status", Type: resource.String, Description: "Job status"},
 			{StructField: "CommitID", Flag: "commit-id", Type: resource.String, Description: "VCS commit ID"},
@@ -35,7 +35,7 @@ func init() {
 			{StructField: "RefreshOnly", Flag: "refresh-only", Type: resource.Bool, Description: "Refresh state only"},
 			{StructField: "TargetAddrs", Flag: "target-addrs", Type: resource.StringSlice, Description: "Target resource addresses"},
 			{StructField: "ReplaceAddrs", Flag: "replace-addrs", Type: resource.StringSlice, Description: "Replace resource addresses"},
-			{StructField: "Variables", Flag: "variables", Type: resource.StringMap, Description: "Run variable for this job only"},
+			{StructField: "Variables", Flag: "variables", CreateOnly: true, Type: resource.StringMap, Description: "Run variable for this job only"},
 		},
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.Job, error) {
 			jobs, err := c.Jobs.List(ctx, pIDs[0], workspaceOptions(opts, pIDs[1]))
@@ -73,7 +73,7 @@ func init() {
 			}
 			return c.Jobs.Delete(ctx, pIDs[0], id)
 		},
-		// Only executor or super-service tokens may call these; the server answers 403 otherwise.
+		// A superuser or service can delete a job. Keep destructive deletion hidden.
 		HiddenVerbs: []string{"delete"},
 		CreateFlags: func(cmd *cobra.Command) {
 			cmd.Flags().Bool("wait", false, "wait until the job reaches a final status (see: job wait)")

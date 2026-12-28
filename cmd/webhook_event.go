@@ -44,8 +44,8 @@ func init() {
 		Fields: []resource.FieldDef{
 			{StructField: "Branch", Flag: "branch", Type: resource.String, Description: "Branch to watch"},
 			{StructField: "Event", Flag: "event", Type: resource.String, Description: "Event type"},
-			{StructField: "Path", Flag: "path", Type: resource.String, Description: "Webhook event path"},
-			{StructField: "PathType", Flag: "path-type", Type: resource.String, Description: "Path matching type (REGEX, EXACT, GLOB)"},
+			{StructField: "Path", Flag: "path", Required: true, Type: resource.String, Description: "Webhook event path"},
+			{StructField: "PathType", Flag: "path-type", Choices: []string{"PATTERN", "REGEX"}, Type: resource.String, Description: "Path matching type (REGEX, PATTERN)"},
 			{StructField: "Priority", Flag: "priority", Type: resource.Int, Description: "Priority"},
 			{StructField: "TemplateID", Flag: "template-id", Type: resource.String, Resolver: templateResolver, Description: "Template, by name or ID"},
 			{StructField: "PRWorkflowEnabled", Flag: "pr-workflow-enabled", Type: resource.Bool, Description: "Whether PR workflow is enabled"},

@@ -315,3 +315,13 @@ func TestJobComments(t *testing.T) {
 		t.Fatalf("unexpected attributes: %v", attrs)
 	}
 }
+
+func TestJobUpdateRejectsCreateOnlyFlags(t *testing.T) {
+	for _, flag := range []string{"--template-reference", "--variables"} {
+		resetGlobalFlags()
+		_, err := executeCommand("job", "update", "-o", routeParents[0], "--id", "42", flag, "test")
+		if err == nil || !strings.Contains(err.Error(), "unknown flag") {
+			t.Fatalf("%s: %v", flag, err)
+		}
+	}
+}
