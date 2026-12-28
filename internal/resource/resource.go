@@ -201,13 +201,17 @@ func newListCmd[T any](cfg Config[T]) *cobra.Command {
 			ctx := cfg.GetContext()
 
 			all, _ := cmd.Flags().GetBool("all")
-			page, _ := cmd.Flags().GetInt("page")
-			size, _ := cmd.Flags().GetInt("page-size")
-			if (cmd.Flags().Changed("page") && page < 1) || (cmd.Flags().Changed("page-size") && size < 1) {
-				return fmt.Errorf("--page and --page-size must be positive")
+			var page, size int
+			if cfg.Paged {
+				page, _ = cmd.Flags().GetInt("page")
+				size, _ = cmd.Flags().GetInt("page-size")
+				if (cmd.Flags().Changed("page") && page < 1) || (cmd.Flags().Changed("page-size") && size < 1) {
+					return fmt.Errorf("--page and --page-size must be positive")
+				}
 			}
 			sortBy, _ := cmd.Flags().GetString("sort")
 			include, _ := cmd.Flags().GetString("include")
+			include = output.NormalizeInclude(include)
 			if include != "" && cfg.GetOutput() != "json" {
 				return fmt.Errorf("--include requires --output json")
 			}

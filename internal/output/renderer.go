@@ -325,13 +325,36 @@ func formatFieldValue(v reflect.Value) string {
 	}
 }
 
+// NormalizeInclude canonicalizes relationship paths for the query and rendering.
+func NormalizeInclude(include string) string {
+	var paths []string
+	for _, path := range strings.Split(include, ",") {
+		var names []string
+		for _, name := range strings.Split(path, ".") {
+			if name = strings.TrimSpace(name); name != "" {
+				names = append(names, name)
+			}
+		}
+		if len(names) > 0 {
+			paths = append(paths, strings.Join(names, "."))
+		}
+	}
+	return strings.Join(paths, ",")
+}
+
 // RenderCompound retains only requested paths. The JSON:API encoder also
 // emits placeholder nodes for links that only carried an ID.
 func RenderCompound(w io.Writer, data any, include string) error {
-	if reflect.ValueOf(data).Len() == 0 {
-		_, err := fmt.Fprintln(w, `{"data":[],"included":[]}`)
-		return err
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "    ")
+	v := reflect.ValueOf(data)
+	if !v.IsValid() || (v.Kind() == reflect.Slice && v.Len() == 0) {
+		return enc.Encode(map[string][]any{"data": {}, "included": {}})
 	}
+	if v.Kind() != reflect.Slice {
+		return fmt.Errorf("compound output requires a slice, got %T", data)
+	}
+	include = NormalizeInclude(include)
 	var buf bytes.Buffer
 	if err := jsonapi.MarshalPayload(&buf, data); err != nil {
 		return err
@@ -365,6 +388,9 @@ func RenderCompound(w io.Writer, data any, include string) error {
 				}
 				for _, v := range links {
 					link, _ := v.(map[string]any)
+					if link == nil {
+						continue
+					}
 					k := key{link["type"], link["id"]}
 					if node, ok := index[k]; ok {
 						next = append(next, node)
@@ -385,5 +411,5 @@ func RenderCompound(w io.Writer, data any, include string) error {
 			}
 		}
 	}
-	return json.NewEncoder(w).Encode(doc)
+	return enc.Encode(doc)
 }

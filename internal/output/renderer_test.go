@@ -310,3 +310,37 @@ func TestExtractRows_ToOneRelations(t *testing.T) {
 		t.Errorf("row = %s", got)
 	}
 }
+
+func TestCompoundInput(t *testing.T) {
+	for _, data := range []any{nil, []*sampleResource{}} {
+		var b bytes.Buffer
+		if err := RenderCompound(&b, data, "nested"); err != nil || b.String() != "{\n    \"data\": [],\n    \"included\": []\n}\n" {
+			t.Fatalf("%v %s", err, b.String())
+		}
+	}
+	if err := RenderCompound(new(bytes.Buffer), 42, "nested"); err == nil {
+		t.Fatal("expected invalid input error")
+	}
+}
+
+func TestCompoundPaths(t *testing.T) {
+	type group struct {
+		ID      string            `jsonapi:"primary,group"`
+		Members []*sampleResource `jsonapi:"relation,members"`
+		Owner   *nested           `jsonapi:"relation,owner"`
+	}
+	data := []*group{{ID: "g", Members: []*sampleResource{{ID: "a", Related: &nested{ID: "n"}}, {ID: "b"}}, Owner: &nested{ID: "o"}}}
+	old := HideNulls
+	defer func() { HideNulls = old }()
+	for _, hide := range []bool{false, true} {
+		HideNulls = hide
+		var b bytes.Buffer
+		if err := RenderCompound(&b, data, " members . nested, owner, members "); err != nil {
+			t.Fatal(err)
+		}
+		var doc struct{ Included []struct{ ID string } }
+		if err := json.Unmarshal(b.Bytes(), &doc); err != nil || len(doc.Included) != 4 || strings.Contains(b.String(), `"description": null`) == hide {
+			t.Fatalf("%v %s", err, b.String())
+		}
+	}
+}
