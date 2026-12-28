@@ -7,11 +7,11 @@ setup() {
     [ "$WORKSPACE_ID" != "$OTHER_WORKSPACE_ID" ]
     export HOME="$BATS_TEST_TMPDIR"
     unset TERRAKUBE_ORGANIZATION TERRAKUBE_ORGANIZATION_ID TERRAKUBE_WORKSPACE TERRAKUBE_WORKSPACE_ID TERRAKUBE_OUTPUT
+    template_trigger=
     org=(-o "$ORG_ID")
     ws=("${org[@]}" -w "$WORKSPACE_ID")
     other=("${org[@]}" -w "$OTHER_WORKSPACE_ID")
     action_id= collection= ref= config= v= w= hook= event= first= second= restore_ws=
-    template_trigger=
     key="cli-$BATS_TEST_NUMBER-$$-$RANDOM"
 }
 
