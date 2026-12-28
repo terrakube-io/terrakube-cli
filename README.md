@@ -289,6 +289,23 @@ Execute the E2E operations test suite:
 bats tests/e2e_operations.bats
 ```
 
+#### Release regressions on Terrakube 2.34.3
+
+Use only a disposable instance with a fresh database. The suite changes data and inserts synthetic service records for a history, a step and a failed soft policy. Destroy the instance after testing. It does not require a real cloud run.
+
+Create an organization with the Plan template, admin access and two distinct workspaces. Export their IDs as `ORG_ID`, `WORKSPACE_ID` and `OTHER_WORKSPACE_ID`. Set the API URL and test PAT as above. Point psql at the disposable database using your local PostgreSQL connection settings. Use a new cancelled job and new fixtures each time.
+
+```bash
+export TERRAKUBE_BIN="$PWD/terrakube" TERRAKUBE_TOKEN="$TERRAKUBE_PAT"
+go build -o "$TERRAKUBE_BIN" .
+JOB_ID=$("$TERRAKUBE_BIN" job create -o "$ORG_ID" -w "$WORKSPACE_ID" \
+  --template-reference Plan --status cancelled | jq -er .id)
+export JOB_ID
+psql -v job_id="$JOB_ID" -v workspace_id="$WORKSPACE_ID" -f tests/release-fixtures.sql
+# Export HISTORY_ID, STEP_ID and EVALUATION_ID printed by psql.
+bats tests/release.bats
+```
+
 ---
 
 ## Quick Start Guide
@@ -531,7 +548,7 @@ terrakube policy-override create -o my-org --job 42 --policy-evaluation <EVALUAT
 terrakube job approve 42 -o my-org
 ```
 
-`policy-override create` records the user named in your token (email, else user name) as the one who overrode.
+`policy-override create` checks the evaluation under the selected job and submits the justification to the policy-check action. Terrakube authorizes the override and records the approver and timestamp. If readback fails after acceptance, check the evaluation before retrying.
 
 ### 9. Other Resource Fields
 

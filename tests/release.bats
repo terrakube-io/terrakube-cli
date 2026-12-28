@@ -1,0 +1,113 @@
+#!/usr/bin/env bats
+# Disposable 2.34.3 lab only. See README for the fixture contract.
+setup() {
+    : "${TERRAKUBE_BIN:?}" "${TERRAKUBE_API_URL:?}" "${TERRAKUBE_TOKEN:?}"
+    : "${ORG_ID:?}" "${WORKSPACE_ID:?}" "${OTHER_WORKSPACE_ID:?}" "${JOB_ID:?}"
+    [ "$WORKSPACE_ID" != "$OTHER_WORKSPACE_ID" ]
+    export HOME="$BATS_TEST_TMPDIR"
+    unset TERRAKUBE_ORGANIZATION TERRAKUBE_ORGANIZATION_ID TERRAKUBE_WORKSPACE TERRAKUBE_WORKSPACE_ID TERRAKUBE_OUTPUT
+    org=(-o "$ORG_ID")
+    ws=("${org[@]}" -w "$WORKSPACE_ID")
+    other=("${org[@]}" -w "$OTHER_WORKSPACE_ID")
+    key="cli-$BATS_TEST_NUMBER-$$-$RANDOM"
+}
+
+tk() { "$TERRAKUBE_BIN" "$@"; }
+
+@test "organization-wide reads and workspace selection agree" {
+    tk job list "${org[@]}" | jq -e --arg id "$JOB_ID" 'any(.[]; .id == $id)'
+    tk job list "${ws[@]}" | jq -e --arg id "$JOB_ID" 'any(.[]; .id == $id)'
+    tk job list "${other[@]}" | jq -e --arg id "$JOB_ID" 'all(.[]; .id != $id)'
+    run tk job create "${org[@]}" --template-reference Plan
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"--workspace is required"* ]]
+}
+
+@test "mismatched workspace cannot mutate or read the selected job" {
+    before=$(tk job get "${ws[@]}" --id "$JOB_ID" | jq -S .attributes)
+    for op in get update delete; do
+        args=()
+        if [ "$op" = update ]; then args=(--comments wrong); fi
+        run tk job "$op" "${other[@]}" --id "$JOB_ID" "${args[@]}"
+        [ "$status" -ne 0 ]
+        [[ "$output" == *"selected workspace"* ]]
+    done
+    after=$(tk job get "${org[@]}" --id "$JOB_ID" | jq -S .attributes)
+    [ "$before" = "$after" ]
+}
+
+@test "job comment and explicit false survive readback" {
+    tk job update "${ws[@]}" --id "$JOB_ID" --comments "$key" --refresh=false
+    tk job get "${org[@]}" --id "$JOB_ID" | jq -e --arg key "$key" '.attributes | .comments == $key and .refresh == false'
+}
+
+@test "creation accepts a caller-assigned action ID" {
+    tk action create --id "$key" --name "$key" --type text --label Audit --category audit --version 1 --action '{}' --display-criteria '{}' --active=false
+    tk action get --id "$key" | jq -e --arg id "$key" '.id == $id and .attributes.active == false'
+    tk action delete --id "$key"
+}
+
+@test "paged compound response contains only the requested links" {
+    tk workspace list "${org[@]}" --sort name --page 1 --page-size 1 --include organization |
+        jq -e --arg id "$ORG_ID" '(.data | length) == 1 and (.included | length) == 1 and .included[0].id == $id'
+    tk workspace list --all | jq -e --arg id "$WORKSPACE_ID" 'any(.[]; .id == $id)'
+}
+
+@test "history, step and evaluation fixtures belong to this job" {
+    tk history get "${ws[@]}" --id "${HISTORY_ID:?}" | jq -e --arg j "$JOB_ID" '.attributes.jobReference == $j'
+    tk step get "${org[@]}" --job "$JOB_ID" --id "${STEP_ID:?}" | jq -e '.attributes.name == "review"'
+    tk policy-evaluation get "${org[@]}" --job "$JOB_ID" --id "${EVALUATION_ID:?}" | jq -e '.attributes.softMandatoryViolations == 1'
+}
+
+@test "a soft policy failure can be overridden and read back" {
+    parent=("${org[@]}" --job "$JOB_ID" --policy-evaluation "${EVALUATION_ID:?}")
+    override=$(tk policy-override create "${parent[@]}" --justification "$key" | jq -er .id)
+    tk policy-override get "${parent[@]}" --id "$override" | jq -e --arg key "$key" '.attributes.justification == $key'
+}
+
+@test "reference reads and changes stay within the chosen workspace" {
+    collection=$(tk collection create "${org[@]}" --name "$key" | jq -er .id)
+    ref=$(tk collection-reference create "${ws[@]}" --collection "$collection" --description first | jq -er .id)
+    tk collection-reference list "${other[@]}" --collection "$collection" | jq -e 'length == 0'
+    run tk collection-reference update "${other[@]}" --collection "$collection" --id "$ref" --description wrong
+    [ "$status" -ne 0 ]
+    run tk collection-reference delete "${other[@]}" --collection "$collection" --id "$ref"
+    [ "$status" -ne 0 ]
+    tk collection-reference get "${ws[@]}" --collection "$collection" --id "$ref" | jq -e '.attributes.description == "first"'
+    tk collection-reference delete "${ws[@]}" --collection "$collection" --id "$ref"
+    tk collection delete "${org[@]}" --id "$collection"
+}
+
+@test "organization notification cannot be changed through a workspace" {
+    config=$(tk notification-configuration create "${org[@]}" --name "$key" --channel-type WEBHOOK --destination-url https://example.invalid/test --active=false | jq -er .id)
+    run tk notification-configuration update "${ws[@]}" --id "$config" --name wrong
+    [ "$status" -ne 0 ]
+    run tk notification-configuration delete "${ws[@]}" --id "$config"
+    [ "$status" -ne 0 ]
+    tk notification-configuration get "${org[@]}" --id "$config" | jq -e --arg key "$key" '.attributes.name == $key'
+    tk notification-configuration delete "${org[@]}" --id "$config"
+}
+
+@test "webhook and event IDs survive creation and priority can be zero" {
+    v=$(tk vcs create "${org[@]}" --name "$key" --description fixture --vcs-type GITHUB --connection-type STANDALONE --client-id fixture --client-secret dummy --endpoint https://example.invalid --vcs-api-url https://example.invalid | jq -er .id)
+    w=$(tk workspace create "${org[@]}" --name "$key" --source https://example.invalid/team/repo --branch main --folder / --iac-type tofu --iac-version 1.12.5 --execution-mode remote --vcs "$v" | jq -er .id)
+    parent=("${org[@]}" -w "$w")
+    hook=$(tk webhook create "${parent[@]}" --migrated-v2=true | jq -er .id)
+    tk webhook get "${parent[@]}" --id "$hook" | jq -e '.attributes.migratedV2 == true'
+    event=$(tk webhook-event create "${parent[@]}" --webhook "$hook" --path '**' --path-type PATTERN --event PUSH --branch main --priority 1 --template-id Plan | jq -er .id)
+    tk webhook-event update "${parent[@]}" --webhook "$hook" --id "$event" --priority 0
+    tk webhook-event get "${parent[@]}" --webhook "$hook" --id "$event" | jq -e '.attributes.priority == 0'
+    tk webhook-event delete "${parent[@]}" --webhook "$hook" --id "$event"
+    tk webhook delete "${parent[@]}" --id "$hook"
+    tk workspace update "${org[@]}" --id "$w" --vcs ""
+    tk workspace delete "${org[@]}" --id "$w"
+    tk vcs delete "${org[@]}" --id "$v"
+}
+
+@test "job creation persists target and replacement addresses" {
+    j=$(tk job create "${ws[@]}" --template-reference Plan --status cancelled --target-addrs example.one --replace-addrs example.two | jq -er .id)
+    tk address list "${org[@]}" --job "$j" | jq -e 'map(.attributes.name) | sort == ["example.one","example.two"]'
+    run tk address create "${org[@]}" --job "$j" --name example.three
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"--target-addrs"* ]]
+}

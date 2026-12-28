@@ -4,9 +4,7 @@ import (
 	"encoding/base64"
 	"strings"
 	"testing"
-	"time"
 
-	"github.com/spf13/viper"
 	terrakube "github.com/terrakube-io/terrakube-go"
 )
 
@@ -108,43 +106,6 @@ func TestCmdPolicyEvaluationReadOnly(t *testing.T) {
 func fakeJWT(claims string) string {
 	enc := base64.RawURLEncoding.EncodeToString
 	return enc([]byte(`{"alg":"none"}`)) + "." + enc([]byte(claims)) + ".sig"
-}
-
-// AC-34: policy-override create sends the justification, plus who overrode
-// and when, which the server stores as required columns.
-func TestCmdPolicyOverrideCreate(t *testing.T) {
-	cases := []struct {
-		token, by string
-	}{
-		{fakeJWT(`{"email":"ann@example.com","name":"Ann (Token)"}`), "ann@example.com"},
-		{fakeJWT(`{"preferred_username":"ann"}`), "ann"},
-		{fakeJWT(`{"name":"Ann (Token)"}`), "Ann (Token)"},
-		{fakeJWT(`not json`), "cli-user"},
-		{"opaque-token", "cli-user"},
-	}
-	for _, c := range cases {
-		t.Run(c.by, func(t *testing.T) {
-			resetGlobalFlags()
-			calls := fakeAPI(t, nil, &terrakube.PolicyOverride{ID: "o1"})
-			viper.Set("token", c.token)
-			before := time.Now().UTC().Truncate(time.Second)
-			if _, err := executeCommand("policy-override", "create", "-o", polOrg, "--job", "42",
-				"--policy-evaluation", polEval, "--justification", "accepted risk"); err != nil {
-				t.Fatal(err)
-			}
-			path, attrs, _ := onlyWrite(t, calls())
-			if !strings.HasSuffix(path, "/job/42/policyEvaluation/"+polEval+"/override") {
-				t.Errorf("path %s", path)
-			}
-			if attrs["justification"] != "accepted risk" || attrs["overriddenBy"] != c.by {
-				t.Errorf("attributes %v", attrs)
-			}
-			at, err := time.Parse(time.RFC3339, attrs["overriddenAt"].(string))
-			if err != nil || at.Before(before) || at.After(time.Now().Add(time.Second)) {
-				t.Errorf("overriddenAt %v (%v)", attrs["overriddenAt"], err)
-			}
-		})
-	}
 }
 
 // AC-34: --justification is required.
