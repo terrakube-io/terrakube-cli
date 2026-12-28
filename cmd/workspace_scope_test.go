@@ -1,10 +1,12 @@
 package cmd
 
 import (
-	"github.com/google/jsonapi"
 	"net/http"
-	"terrakube/testutil"
 	"testing"
+
+	"github.com/google/jsonapi"
+
+	"terrakube/testutil"
 )
 
 func TestWrongWorkspaceStopsBeforeMutation(t *testing.T) {
