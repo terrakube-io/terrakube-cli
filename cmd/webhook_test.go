@@ -22,8 +22,12 @@ func TestWebhookCreateID(t *testing.T) {
 				Attributes map[string]any
 			}
 		}
+		// A server default must survive when the caller omits the flag.
 		if err := json.NewDecoder(r.Body).Decode(&doc); err != nil || uuid.Validate(doc.Data.ID) != nil {
 			t.Errorf("missing UUID: %v", err)
+		}
+		if _, present := doc.Data.Attributes["migratedV2"]; present {
+			t.Error("omitted migratedV2 was sent")
 		}
 		w.Header().Set("Content-Type", "application/vnd.api+json")
 		_ = jsonapi.MarshalPayload(w, testutil.FixtureWebhook())
