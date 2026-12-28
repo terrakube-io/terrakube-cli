@@ -45,7 +45,7 @@ func init() {
 			{StructField: "Description", Flag: "description", Short: "d", Type: resource.String, Description: "Reference description"},
 		},
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.CollectionReference, error) {
-			refs, err := c.CollectionReferences.List(ctx, pIDs[0], pIDs[1], opts)
+			refs, err := c.CollectionReferences.List(ctx, pIDs[0], pIDs[1], workspaceOptions(opts, pIDs[2]))
 			if err != nil {
 				return nil, err
 			}
@@ -55,6 +55,7 @@ func init() {
 					selected = append(selected, ref)
 				}
 			}
+			clear(refs[len(selected):])
 			return selected, nil
 		},
 		Get: func(ctx context.Context, c *terrakube.Client, pIDs []string, id string) (*terrakube.CollectionReference, error) {

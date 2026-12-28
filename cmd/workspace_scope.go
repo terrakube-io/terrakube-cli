@@ -42,15 +42,15 @@ func checkJobWorkspace(ctx context.Context, c *terrakube.Client, ids []string, i
 
 // Reference item routes are global. Verify the collection's organization too.
 func scopedReference(ctx context.Context, c *terrakube.Client, ids []string, id string) (*terrakube.CollectionReference, error) {
+	if _, err := c.Collections.Get(ctx, ids[0], ids[1]); err != nil {
+		return nil, err
+	}
 	ref, err := c.CollectionReferences.Get(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 	if ref.Collection == nil || !strings.EqualFold(ref.Collection.ID, ids[1]) || !matchesWorkspace(ref.Workspace, ids[2]) {
 		return nil, errors.New("reference does not match the selected collection and workspace")
-	}
-	if _, err = c.Collections.Get(ctx, ids[0], ids[1]); err != nil {
-		return nil, err
 	}
 	return ref, nil
 }
@@ -64,4 +64,22 @@ func scopedNotification(ctx context.Context, c *terrakube.Client, ids []string, 
 		return nil, errOutsideWorkspace
 	}
 	return n, nil
+}
+
+// Scope the request before Elide paginates. Keep the response membership check
+// too so a missing relationship never exposes an unverified record.
+func workspaceOptions(opts *terrakube.ListOptions, id string) *terrakube.ListOptions {
+	if id == "" {
+		return opts
+	}
+	var scoped terrakube.ListOptions
+	if opts != nil {
+		scoped = *opts
+	}
+	filter := "workspace.id==" + resource.QuoteRSQL(id)
+	if scoped.Filter != "" {
+		filter = "(" + scoped.Filter + ");" + filter
+	}
+	scoped.Filter = filter
+	return &scoped
 }

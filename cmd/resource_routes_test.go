@@ -250,7 +250,7 @@ func TestResourceRoutes(t *testing.T) {
 					expected = []string{"GET " + item, want}
 				}
 				if c.cmd == "collection-reference" && (verb == "get" || verb == "update" || verb == "delete") {
-					expected = []string{"GET " + item, "GET " + strings.TrimSuffix(base, "/reference")}
+					expected = []string{"GET " + strings.TrimSuffix(base, "/reference"), "GET " + item}
 					if verb != "get" {
 						expected = append(expected, want)
 					}

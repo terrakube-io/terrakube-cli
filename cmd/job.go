@@ -37,7 +37,7 @@ func init() {
 			{StructField: "Variables", Flag: "variables", Type: resource.StringMap, Description: "Run variable for this job only"},
 		},
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.Job, error) {
-			jobs, err := c.Jobs.List(ctx, pIDs[0], opts)
+			jobs, err := c.Jobs.List(ctx, pIDs[0], workspaceOptions(opts, pIDs[1]))
 			if err != nil || pIDs[1] == "" {
 				return jobs, err
 			}
@@ -47,6 +47,7 @@ func init() {
 					selected = append(selected, j)
 				}
 			}
+			clear(jobs[len(selected):])
 			return selected, nil
 		},
 		Get: func(ctx context.Context, c *terrakube.Client, pIDs []string, id string) (*terrakube.Job, error) {

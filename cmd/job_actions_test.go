@@ -110,6 +110,7 @@ func TestCmdJobListStatus(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		tt.want = "(" + tt.want + `);workspace.id=="` + runWs + `"`
 		if filter != tt.want {
 			t.Errorf("%v: filter = %q, want %q", tt.args, filter, tt.want)
 		}
