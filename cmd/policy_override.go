@@ -29,11 +29,16 @@ func init() {
 			return c.PolicyOverrides.Get(ctx, pIDs[0], pIDs[1], pIDs[2], id)
 		},
 		Create: func(ctx context.Context, c *terrakube.Client, pIDs []string, p terrakube.Patch) (*terrakube.PolicyOverride, error) {
-			justification, _ := p.Attributes["justification"].(*string)
-			if justification == nil {
-				return nil, &terrakube.ValidationError{Field: "justification", Message: "is required"}
+			var justification string
+			switch v := p.Attributes["justification"].(type) {
+			case string:
+				justification = v
+			case *string:
+				if v != nil {
+					justification = *v
+				}
 			}
-			return c.PolicyOverrides.Apply(ctx, pIDs[0], pIDs[1], pIDs[2], *justification)
+			return c.PolicyOverrides.Apply(ctx, pIDs[0], pIDs[1], pIDs[2], justification)
 		},
 	})
 }

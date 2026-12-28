@@ -9,7 +9,32 @@ setup() {
     org=(-o "$ORG_ID")
     ws=("${org[@]}" -w "$WORKSPACE_ID")
     other=("${org[@]}" -w "$OTHER_WORKSPACE_ID")
+    action_id= collection= ref= config= v= w= hook= event= first= second= restore_ws=
     key="cli-$BATS_TEST_NUMBER-$$-$RANDOM"
+}
+
+# Bats runs teardown even when an assertion fails. Try every cleanup and
+# report failures after the remaining resources have been handled.
+teardown() {
+    local failed=0
+    cleanup() { tk "$@" >/dev/null || failed=1; }
+    if [[ -n $restore_ws ]]; then
+        cleanup workspace update "${org[@]}" --id "$WORKSPACE_ID" --project "" --description "$original_description"
+    fi
+    if [[ -n $second ]]; then cleanup project delete "${org[@]}" --id "$second"; fi
+    if [[ -n $first ]]; then cleanup project delete "${org[@]}" --id "$first"; fi
+    if [[ -n $event ]]; then cleanup webhook-event delete "${parent[@]}" --webhook "$hook" --id "$event"; fi
+    if [[ -n $hook ]]; then cleanup webhook delete "${parent[@]}" --id "$hook"; fi
+    if [[ -n $w ]]; then
+        cleanup workspace update "${org[@]}" --id "$w" --vcs ""
+        cleanup workspace delete "${org[@]}" --id "$w"
+    fi
+    if [[ -n $v ]]; then cleanup vcs delete "${org[@]}" --id "$v"; fi
+    if [[ -n $config ]]; then cleanup notification-configuration delete "${org[@]}" --id "$config"; fi
+    if [[ -n $ref ]]; then cleanup collection-reference delete "${ws[@]}" --collection "$collection" --id "$ref"; fi
+    if [[ -n $collection ]]; then cleanup collection delete "${org[@]}" --id "$collection"; fi
+    if [[ -n $action_id ]]; then cleanup action delete --id "$action_id"; fi
+    return "$failed"
 }
 
 tk() { "$TERRAKUBE_BIN" "$@"; }
@@ -43,8 +68,8 @@ tk() { "$TERRAKUBE_BIN" "$@"; }
 
 @test "creation accepts a caller-assigned action ID" {
     tk action create --id "$key" --name "$key" --type text --label Audit --category audit --version 1 --action '{}' --display-criteria '{}' --active=false
+    action_id="$key"
     tk action get --id "$key" | jq -e --arg id "$key" '.id == $id and .attributes.active == false'
-    tk action delete --id "$key"
 }
 
 @test "paged compound response contains only the requested links" {
@@ -74,8 +99,6 @@ tk() { "$TERRAKUBE_BIN" "$@"; }
     run tk collection-reference delete "${other[@]}" --collection "$collection" --id "$ref"
     [ "$status" -ne 0 ]
     tk collection-reference get "${ws[@]}" --collection "$collection" --id "$ref" | jq -e '.attributes.description == "first"'
-    tk collection-reference delete "${ws[@]}" --collection "$collection" --id "$ref"
-    tk collection delete "${org[@]}" --id "$collection"
 }
 
 @test "organization notification cannot be changed through a workspace" {
@@ -85,7 +108,6 @@ tk() { "$TERRAKUBE_BIN" "$@"; }
     run tk notification-configuration delete "${ws[@]}" --id "$config"
     [ "$status" -ne 0 ]
     tk notification-configuration get "${org[@]}" --id "$config" | jq -e --arg key "$key" '.attributes.name == $key'
-    tk notification-configuration delete "${org[@]}" --id "$config"
 }
 
 @test "webhook and event IDs survive creation and priority can be zero" {
@@ -97,11 +119,6 @@ tk() { "$TERRAKUBE_BIN" "$@"; }
     event=$(tk webhook-event create "${parent[@]}" --webhook "$hook" --path '**' --path-type PATTERN --event PUSH --branch main --priority 1 --template-id Plan | jq -er .id)
     tk webhook-event update "${parent[@]}" --webhook "$hook" --id "$event" --priority 0
     tk webhook-event get "${parent[@]}" --webhook "$hook" --id "$event" | jq -e '.attributes.priority == 0'
-    tk webhook-event delete "${parent[@]}" --webhook "$hook" --id "$event"
-    tk webhook delete "${parent[@]}" --id "$hook"
-    tk workspace update "${org[@]}" --id "$w" --vcs ""
-    tk workspace delete "${org[@]}" --id "$w"
-    tk vcs delete "${org[@]}" --id "$v"
 }
 
 @test "job creation persists target and replacement addresses" {
@@ -126,8 +143,12 @@ tk() { "$TERRAKUBE_BIN" "$@"; }
 }
 
 @test "workspace project can be linked, preserved, replaced and cleared" {
+    original=$(tk workspace get "${org[@]}" --id "$WORKSPACE_ID")
+    jq -e '.relationships.project.data == null' <<<"$original"
+    original_description=$(jq -r '.attributes.description // ""' <<<"$original")
     first=$(tk project create "${org[@]}" --name "$key-a" | jq -er .id)
     second=$(tk project create "${org[@]}" --name "$key-b" | jq -er .id)
+    restore_ws=1
     tk workspace update "${org[@]}" --id "$WORKSPACE_ID" --project "$first"
     tk workspace update "${org[@]}" --id "$WORKSPACE_ID" --description "$key"
     tk workspace get "${org[@]}" --id "$WORKSPACE_ID" | jq -e --arg id "$first" '.relationships.project.data.id == $id'
@@ -135,6 +156,4 @@ tk() { "$TERRAKUBE_BIN" "$@"; }
     tk workspace get "${org[@]}" --id "$WORKSPACE_ID" | jq -e --arg id "$second" '.relationships.project.data.id == $id'
     tk workspace update "${org[@]}" --id "$WORKSPACE_ID" --project ""
     tk workspace get "${org[@]}" --id "$WORKSPACE_ID" | jq -e '.relationships.project.data == null'
-    tk project delete "${org[@]}" --id "$first"
-    tk project delete "${org[@]}" --id "$second"
 }

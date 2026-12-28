@@ -2,6 +2,9 @@ package cmd
 
 import (
 	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"net/http"
 	"strings"
 	"testing"
 
@@ -118,5 +121,41 @@ func TestCmdPolicyOverrideNeedsJustification(t *testing.T) {
 	}
 	if got := calls(); len(got) != 0 {
 		t.Errorf("expected no request, got %v", got)
+	}
+}
+
+func TestCmdPolicyOverrideCreate(t *testing.T) {
+	for _, reason := range []string{"", "   ", "reviewed"} {
+		resetGlobalFlags()
+		ts := setupTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if strings.TrimSpace(reason) == "" {
+				t.Error("blank reason reached server")
+			}
+			w.Header().Set("Content-Type", "application/vnd.api+json")
+			switch {
+			case r.Method == http.MethodPost:
+				if r.URL.Path != "/remote/tfe/v2/policy-checks/"+polEval+"/actions/override" {
+					t.Errorf("path %s", r.URL.Path)
+				}
+				var body map[string]any
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil || len(body) != 1 || body["justification"] != reason {
+					t.Errorf("payload %v: %v", body, err)
+				}
+				_, _ = fmt.Fprint(w, `{}`)
+			case strings.HasSuffix(r.URL.Path, "/override"):
+				_, _ = fmt.Fprint(w, `{"data":{"type":"policy_override","id":"saved","attributes":{"justification":"reviewed","overriddenBy":"server-user"}}}`)
+			default:
+				_, _ = fmt.Fprintf(w, `{"data":{"type":"policy_evaluation","id":%q}}`, polEval)
+			}
+		}))
+		out, err := executeCommand("policy-override", "create", "-o", routeParents[0], "--job", "42", "--policy-evaluation", polEval, "--justification", reason)
+		ts.Close()
+		if strings.TrimSpace(reason) == "" {
+			if err == nil || !strings.Contains(err.Error(), "justification") {
+				t.Errorf("expected validation error, got %v", err)
+			}
+		} else if err != nil || !strings.Contains(out, "server-user") || !strings.Contains(out, "saved") {
+			t.Errorf("readback: %s %v", out, err)
+		}
 	}
 }
