@@ -606,7 +606,7 @@ terrakube workspace list --all --include organization
 terrakube job update -o my-org -w prod --id 42 --comments "Reviewed"
 ```
 
-Use `--all` only where listed in help. Omit parent flags and their environment variables. It lists across parents accessible to the caller. With `--include`, select JSON output to receive a document with data and included records. Paging is available for workspace, workspace-tag, workspace-access, action, agent, federated and organization-variable. Omit paging controls to retain the normal list behavior.
+Use `--all` only where listed in help. Omit parent flags. The CLI ignores parent environment variables when you pass `--all`. It lists across parents accessible to the caller. With `--include`, select JSON output to receive a document with data and included records. Paging is available for workspace, workspace-tag, workspace-access, action, agent, federated and organization-variable. Omit paging controls to retain the normal list behavior.
 
 ### Writing resources on 2.34.3
 
