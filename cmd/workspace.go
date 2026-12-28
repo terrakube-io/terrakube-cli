@@ -49,6 +49,10 @@ func init() {
 			{StructField: "SharedIDs", Flag: "shared-ids", Type: resource.String, Description: "Comma-separated IDs of the workspaces that may read this state when --global-remote-state=false"},
 			{StructField: "ModuleSSHKey", Flag: "module-ssh-key", Type: resource.String, Resolver: sshResolver, Description: "SSH key for private module sources, by name or ID (\"\" clears it)"},
 		},
+		ListTopLevel: func(ctx context.Context, c *terrakube.Client, opts *terrakube.ListOptions) ([]*terrakube.Workspace, error) {
+			return c.Workspaces.ListTopLevel(ctx, opts)
+		},
+		Paged: true,
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.Workspace, error) {
 			return c.Workspaces.List(ctx, pIDs[0], opts)
 		},

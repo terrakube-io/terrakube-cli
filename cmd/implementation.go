@@ -52,6 +52,9 @@ func init() {
 			{StructField: "Source", Flag: "source", Type: resource.String, Description: "Source"},
 			{StructField: "SourceURL", Flag: "source-url", Type: resource.String, Description: "Source URL"},
 		},
+		ListTopLevel: func(ctx context.Context, c *terrakube.Client, opts *terrakube.ListOptions) ([]*terrakube.Implementation, error) {
+			return c.Implementations.ListTopLevel(ctx, opts)
+		},
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.Implementation, error) {
 			return c.Implementations.List(ctx, pIDs[0], pIDs[1], pIDs[2], opts)
 		},

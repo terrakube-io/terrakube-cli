@@ -30,6 +30,7 @@ func init() {
 			{StructField: "Description", Flag: "description", Short: "d", Type: resource.String, Description: "Agent description"},
 			{StructField: "URL", Flag: "url", Short: "u", Type: resource.String, Required: true, Description: "Agent URL"},
 		},
+		Paged: true,
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.Agent, error) {
 			return c.Agents.List(ctx, pIDs[0], opts)
 		},

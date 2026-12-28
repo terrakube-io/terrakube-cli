@@ -51,6 +51,9 @@ func init() {
 			{StructField: "PRWorkflowEnabled", Flag: "pr-workflow-enabled", Type: resource.Bool, Description: "Whether PR workflow is enabled"},
 			{StructField: "PRApplyEnabled", Flag: "pr-apply-enabled", Type: resource.Bool, Description: "Whether PR apply is enabled"},
 		},
+		ListTopLevel: func(ctx context.Context, c *terrakube.Client, opts *terrakube.ListOptions) ([]*terrakube.WebhookEvent, error) {
+			return c.WebhookEvents.ListTopLevel(ctx, opts)
+		},
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.WebhookEvent, error) {
 			return c.WebhookEvents.List(ctx, pIDs[0], pIDs[1], pIDs[2], opts)
 		},

@@ -324,3 +324,92 @@ func formatFieldValue(v reflect.Value) string {
 		return fmt.Sprintf("%v", v.Interface())
 	}
 }
+
+// NormalizeInclude canonicalizes relationship paths for the query and rendering.
+func NormalizeInclude(include string) string {
+	var paths []string
+	for _, path := range strings.Split(include, ",") {
+		var names []string
+		for _, name := range strings.Split(path, ".") {
+			if name = strings.TrimSpace(name); name != "" {
+				names = append(names, name)
+			}
+		}
+		if len(names) > 0 {
+			paths = append(paths, strings.Join(names, "."))
+		}
+	}
+	return strings.Join(paths, ",")
+}
+
+// RenderCompound retains only requested paths. The JSON:API encoder also
+// emits placeholder nodes for links that only carried an ID.
+func RenderCompound(w io.Writer, data any, include string) error {
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "    ")
+	v := reflect.ValueOf(data)
+	if !v.IsValid() || (v.Kind() == reflect.Slice && v.Len() == 0) {
+		return enc.Encode(map[string][]any{"data": {}, "included": {}})
+	}
+	if v.Kind() != reflect.Slice {
+		return fmt.Errorf("compound output requires a slice, got %T", data)
+	}
+	include = NormalizeInclude(include)
+	var buf bytes.Buffer
+	if err := jsonapi.MarshalPayload(&buf, data); err != nil {
+		return err
+	}
+	var doc struct {
+		Data     []map[string]any `json:"data"`
+		Included []map[string]any `json:"included"`
+	}
+	dec := json.NewDecoder(&buf)
+	dec.UseNumber()
+	if err := dec.Decode(&doc); err != nil {
+		return err
+	}
+	type key struct{ typ, id any }
+	index := map[key]map[string]any{}
+	for _, node := range doc.Included {
+		index[key{node["type"], node["id"]}] = node
+	}
+	doc.Included = []map[string]any{}
+	seen := map[key]bool{}
+	for _, path := range strings.Split(include, ",") {
+		parents := doc.Data
+		for _, name := range strings.Split(path, ".") {
+			var next []map[string]any
+			for _, parent := range parents {
+				rels, _ := parent["relationships"].(map[string]any)
+				rel, _ := rels[name].(map[string]any)
+				links, many := rel["data"].([]any)
+				if !many {
+					links = []any{rel["data"]}
+				}
+				for _, v := range links {
+					link, _ := v.(map[string]any)
+					if link == nil {
+						continue
+					}
+					k := key{link["type"], link["id"]}
+					if node, ok := index[k]; ok {
+						next = append(next, node)
+						if !seen[k] {
+							seen[k] = true
+							doc.Included = append(doc.Included, node)
+						}
+					}
+				}
+			}
+			parents = next
+		}
+	}
+	if HideNulls {
+		for _, nodes := range [][]map[string]any{doc.Data, doc.Included} {
+			for i, node := range nodes {
+				nodes[i], _ = stripNullsValue(node).(map[string]any)
+			}
+		}
+	}
+	return enc.Encode(doc)
+}

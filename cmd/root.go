@@ -190,12 +190,16 @@ func renderOutput(result interface{}, format string) {
 // variables when they were not set explicitly. Only global flags and parent
 // scope flags (annotated by the resource framework) are eligible.
 func applyEnv(cmd *cobra.Command) error {
+	all, _ := cmd.Flags().GetBool("all")
 	var err error
 	cmd.Flags().VisitAll(func(f *pflag.Flag) {
 		if f.Changed || err != nil {
 			return
 		}
 		names := f.Annotations[resource.EnvAnnotation]
+		if all && len(names) > 0 {
+			return
+		}
 		if f.Name == "output" || f.Name == "hide-nulls" {
 			names = []string{f.Name}
 		}

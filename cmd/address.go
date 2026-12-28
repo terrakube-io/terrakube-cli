@@ -40,6 +40,9 @@ func init() {
 		Fields: []resource.FieldDef{
 			{StructField: "Name", Flag: "name", Short: "n", Type: resource.String, Required: true, Description: "Address name"},
 		},
+		ListTopLevel: func(ctx context.Context, c *terrakube.Client, opts *terrakube.ListOptions) ([]*terrakube.Address, error) {
+			return c.Addresses.ListTopLevel(ctx, opts)
+		},
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.Address, error) {
 			return c.Addresses.List(ctx, pIDs[0], pIDs[1], opts)
 		},

@@ -27,6 +27,9 @@ func init() {
 			{StructField: "Workspace", Flag: "workspace", Short: "w", Type: resource.Relationship, RelType: "workspace", Resolver: workspaceResolver, Description: "Exempt only this workspace, by name or ID"},
 			{StructField: "Project", Flag: "project", Type: resource.Relationship, RelType: "project", Resolver: projectResolver, Description: "Exempt only this project's workspaces, by name or ID"},
 		},
+		ListTopLevel: func(ctx context.Context, c *terrakube.Client, opts *terrakube.ListOptions) ([]*terrakube.PolicyExemption, error) {
+			return c.PolicyExemptions.ListTopLevel(ctx, opts)
+		},
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.PolicyExemption, error) {
 			return c.PolicyExemptions.List(ctx, pIDs[0], opts)
 		},

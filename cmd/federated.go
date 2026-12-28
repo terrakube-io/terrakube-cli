@@ -22,6 +22,7 @@ func init() {
 			{StructField: "IssuerURL", Flag: "issuer-url", Type: resource.String, Required: true, Description: "OIDC issuer URL"},
 			{StructField: "Audience", Flag: "audience", Type: resource.String, Required: true, Description: "Audience value"},
 		},
+		Paged: true,
 		List: func(ctx context.Context, c *terrakube.Client, _ []string, opts *terrakube.ListOptions) ([]*terrakube.Federated, error) {
 			return c.Federated.List(ctx, opts)
 		},

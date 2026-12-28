@@ -45,6 +45,7 @@ func init() {
 			{StructField: "Role", Flag: "role", Type: resource.String, Description: "Role on the workspace"},
 			{StructField: "Name", Flag: "name", Short: "n", Type: resource.String, Required: true, Description: "Team name for access"},
 		},
+		Paged: true,
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.WorkspaceAccess, error) {
 			return c.WorkspaceAccess.List(ctx, pIDs[0], pIDs[1], opts)
 		},

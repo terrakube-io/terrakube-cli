@@ -29,6 +29,9 @@ func init() {
 			{StructField: "Name", Flag: "name", Short: "n", Type: resource.String, Required: true, Description: "Project name"},
 			{StructField: "Description", Flag: "description", Short: "d", Type: resource.String, Description: "Project description"},
 		},
+		ListTopLevel: func(ctx context.Context, c *terrakube.Client, opts *terrakube.ListOptions) ([]*terrakube.Project, error) {
+			return c.Projects.ListTopLevel(ctx, opts)
+		},
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.Project, error) {
 			return c.Projects.List(ctx, pIDs[0], opts)
 		},

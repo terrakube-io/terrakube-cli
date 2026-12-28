@@ -33,6 +33,7 @@ func init() {
 			{StructField: "Sensitive", Flag: "sensitive", Type: resource.Bool, Description: "Whether the variable is sensitive"},
 			{StructField: "Hcl", Flag: "hcl", Type: resource.Bool, Description: "Whether the variable value is HCL"},
 		},
+		Paged: true,
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.OrganizationVariable, error) {
 			return c.OrganizationVariables.List(ctx, pIDs[0], opts)
 		},

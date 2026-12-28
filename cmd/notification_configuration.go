@@ -46,6 +46,9 @@ func init() {
 			{StructField: "MessageStyle", Flag: "message-style", Type: resource.String, Description: "Message style (DETAILED, SIMPLE)"},
 			{StructField: "Templates", Flag: "templates", Type: resource.RelationshipMany, RelType: "template", Resolver: templateResolver, Description: "Notify only for jobs of these templates, by name or ID; replaces the set (\"\" empties it)"},
 		},
+		ListTopLevel: func(ctx context.Context, c *terrakube.Client, opts *terrakube.ListOptions) ([]*terrakube.NotificationConfiguration, error) {
+			return c.NotificationConfigurations.ListTopLevel(ctx, opts)
+		},
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.NotificationConfiguration, error) {
 			if len(pIDs) > 1 && pIDs[1] != "" {
 				return c.NotificationConfigurations.ListByWorkspace(ctx, pIDs[0], pIDs[1], opts)
