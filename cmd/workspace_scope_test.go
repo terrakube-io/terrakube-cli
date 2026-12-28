@@ -11,8 +11,11 @@ import (
 
 func TestWrongWorkspaceStopsBeforeMutation(t *testing.T) {
 	for _, args := range [][]string{
-		{"job", "delete", "--id", "42"}, {"job", "update", "--id", "42", "--status", "cancelled"},
-		{"job", "cancel", "42"}, {"job", "logs", "42"}, {"job", "wait", "42"},
+		{"job", "delete", "--id", "42"},
+		{"job", "update", "--id", "42", "--status", "cancelled"},
+		{"job", "cancel", "42"},
+		{"job", "logs", "42"},
+		{"job", "wait", "42"},
 		{"notification-configuration", "delete", "--id", routeID},
 		{"collection-reference", "delete", "--id", routeID, "--collection", routeParents[1]},
 	} {
