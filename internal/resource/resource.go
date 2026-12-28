@@ -149,6 +149,13 @@ var (
 // Register creates Cobra commands for the resource and adds them to root.
 func Register[T any](root *cobra.Command, cfg Config[T]) *cobra.Command {
 	checkFields[T](cfg.Fields)
+	if cfg.ClientID {
+		for _, f := range cfg.Fields {
+			if f.Flag == "id" || f.FileFlag == "id" {
+				panic(fmt.Sprintf("%s reserves --id for client-assigned IDs", cfg.Name))
+			}
+		}
+	}
 	parentCmd := &cobra.Command{
 		Use:     cfg.Name + " list|get|create|update|delete [FLAGS]",
 		Short:   fmt.Sprintf("manage %s resources", cfg.Name),
@@ -289,7 +296,8 @@ func newCreateCmd[T any](cfg Config[T]) *cobra.Command {
 			}
 			if cfg.ClientID {
 				patch.CreateID, _ = cmd.Flags().GetString("id")
-				if strings.TrimSpace(patch.CreateID) == "" {
+				patch.CreateID = strings.TrimSpace(patch.CreateID)
+				if patch.CreateID == "" {
 					return fmt.Errorf("--id must not be blank")
 				}
 			}

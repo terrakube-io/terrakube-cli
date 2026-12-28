@@ -1,14 +1,38 @@
 package cmd
 
 import (
+	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/google/uuid"
 
 	"github.com/google/jsonapi"
 
 	"terrakube/testutil"
 )
+
+func TestWebhookCreateID(t *testing.T) {
+	resetGlobalFlags()
+	ts := setupTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var doc struct {
+			Data struct {
+				ID         string
+				Attributes map[string]any
+			}
+		}
+		if err := json.NewDecoder(r.Body).Decode(&doc); err != nil || uuid.Validate(doc.Data.ID) != nil {
+			t.Errorf("missing UUID: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/vnd.api+json")
+		_ = jsonapi.MarshalPayload(w, testutil.FixtureWebhook())
+	}))
+	defer ts.Close()
+	if _, err := executeCommand("webhook", "create", "-o", routeParents[0], "-w", routeParents[1], "--remote-hook-id", "123"); err != nil {
+		t.Fatal(err)
+	}
+}
 
 func TestCmdWebhookListE2E(t *testing.T) {
 	resetGlobalFlags()
