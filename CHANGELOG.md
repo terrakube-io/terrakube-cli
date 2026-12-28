@@ -4,6 +4,14 @@ All notable changes to the Terrakube CLI are listed here. The format follows [Ke
 
 ## [Unreleased]
 
+## [1.0.0] (pending release)
+
+### Added
+
+- List across accessible parents with `--all`, request related records with `--include` and sort or page supported lists. Global run-trigger reads use Terrakube Go SDK v1.7.0 (#109, #114).
+- Edit job comments and webhook migration mode. Explicit false and zero values are sent on updates. Omitted fields keep their values (#107).
+- Submit policy overrides through the policy check action and read back the resulting override (#111).
+
 ### Changed
 
 - **Upgrading from RC.3** — Supply `-w` or a workspace environment default for `job create`. Job reads and actions remain organization-wide when you omit the workspace. Job, reference and notification commands reject mismatched parent selections.
@@ -11,7 +19,7 @@ All notable changes to the Terrakube CLI are listed here. The format follows [Ke
 - Standalone `address create` is hidden and returns local guidance. Use `job create --target-addrs` or `--replace-addrs` on 2.34.3.
 
 - `action create` now validates `--action`, `--category`, `--display-criteria`, `--label`, `--type` and `--version` alongside `--name` and `--id`. Supply `--path` on `webhook-event create`. Valid path types are PATTERN and REGEX.
-- Pass `--template-reference` and `--variables` on job creation and `--source` on run-trigger creation. Updates reject these flags. Executor-only step updates are hidden from help.
+- Supply `--template-reference` and any optional `--variables` on job creation and `--source` on run-trigger creation. Updates reject these flags. Executor-only step updates are hidden from help.
 
 ### Removed
 
@@ -72,7 +80,8 @@ These changes can break existing scripts:
 
 `1.0.0-beta.1` to `1.0.0-beta.11` are described on the [GitHub releases page](https://github.com/terrakube-io/terrakube-cli/releases).
 
-[Unreleased]: https://github.com/terrakube-io/terrakube-cli/compare/v1.0.0-rc.3...HEAD
+[Unreleased]: https://github.com/terrakube-io/terrakube-cli/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/terrakube-io/terrakube-cli/compare/v1.0.0-rc.3...v1.0.0
 [1.0.0-rc.3]: https://github.com/terrakube-io/terrakube-cli/compare/v1.0.0-rc.2...v1.0.0-rc.3
 [1.0.0-rc.2]: https://github.com/terrakube-io/terrakube-cli/compare/v1.0.0-rc.1...v1.0.0-rc.2
 [1.0.0-rc.1]: https://github.com/terrakube-io/terrakube-cli/compare/v1.0.0-beta.11...v1.0.0-rc.1
