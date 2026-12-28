@@ -11,7 +11,7 @@ require (
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
 	github.com/spf13/viper v1.21.0
-	github.com/terrakube-io/terrakube-go v1.5.1-0.20261228162501-70788da3b11b
+	github.com/terrakube-io/terrakube-go v1.5.1-0.20261228165027-bd139038d3ad
 	gopkg.in/yaml.v3 v3.0.1
 )
 
