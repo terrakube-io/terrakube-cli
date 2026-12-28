@@ -32,6 +32,9 @@ func init() {
 			{StructField: "VCS", Flag: "vcs", Type: resource.Relationship, RelType: "vcs", Resolver: vcsResolver, Description: "VCS connection for a private repository, by name or ID (\"\" clears it)"},
 			{StructField: "NotificationConfiguration", Flag: "notification-configuration", Type: resource.Relationship, RelType: "notification_configuration", Resolver: notificationConfigurationResolver, Description: "Notification configuration, by name or ID (\"\" clears it)"},
 		},
+		ListTopLevel: func(ctx context.Context, c *terrakube.Client, opts *terrakube.ListOptions) ([]*terrakube.PolicySet, error) {
+			return c.PolicySets.ListTopLevel(ctx, opts)
+		},
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.PolicySet, error) {
 			return c.PolicySets.List(ctx, pIDs[0], opts)
 		},

@@ -40,6 +40,9 @@ func init() {
 			{StructField: "MigratedV2", Flag: "migrated-v2", Type: resource.Bool, Description: "Use a shared repository webhook"},
 			{StructField: "RemoteHookID", Flag: "remote-hook-id", Type: resource.String, Description: "Remote hook ID"},
 		},
+		ListTopLevel: func(ctx context.Context, c *terrakube.Client, opts *terrakube.ListOptions) ([]*terrakube.Webhook, error) {
+			return c.Webhooks.ListTopLevel(ctx, opts)
+		},
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.Webhook, error) {
 			return c.Webhooks.List(ctx, pIDs[0], pIDs[1], opts)
 		},

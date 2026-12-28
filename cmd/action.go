@@ -29,6 +29,7 @@ func init() {
 			{StructField: "Type", Flag: "type", Type: resource.String, Description: "Action type"},
 			{StructField: "Version", Flag: "version", Type: resource.String, Description: "Action version"},
 		},
+		Paged: true,
 		List: func(ctx context.Context, c *terrakube.Client, _ []string, opts *terrakube.ListOptions) ([]*terrakube.Action, error) {
 			return c.Actions.List(ctx, opts)
 		},

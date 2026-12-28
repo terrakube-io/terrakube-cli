@@ -90,8 +90,10 @@ type Config[T any] struct {
 	Parents []ParentScope
 	Fields  []FieldDef
 
-	List func(ctx context.Context, c *terrakube.Client, parentIDs []string, opts *terrakube.ListOptions) ([]*T, error)
-	Get  func(ctx context.Context, c *terrakube.Client, parentIDs []string, id string) (*T, error)
+	ListTopLevel func(context.Context, *terrakube.Client, *terrakube.ListOptions) ([]*T, error)
+	Paged        bool
+	List         func(ctx context.Context, c *terrakube.Client, parentIDs []string, opts *terrakube.ListOptions) ([]*T, error)
+	Get          func(ctx context.Context, c *terrakube.Client, parentIDs []string, id string) (*T, error)
 	// Create and Update receive only the attributes (and relationships) the user set,
 	// so server defaults apply to the rest and explicit false/0/"" values are kept.
 	Create func(ctx context.Context, c *terrakube.Client, parentIDs []string, p terrakube.Patch) (*T, error)
@@ -198,11 +200,30 @@ func newListCmd[T any](cfg Config[T]) *cobra.Command {
 			}
 			ctx := cfg.GetContext()
 
-			parentIDs, err := resolveParents(ctx, client, cmd, cfg.Parents)
-			if err != nil {
-				return err
+			all, _ := cmd.Flags().GetBool("all")
+			page, _ := cmd.Flags().GetInt("page")
+			size, _ := cmd.Flags().GetInt("page-size")
+			if (cmd.Flags().Changed("page") && page < 1) || (cmd.Flags().Changed("page-size") && size < 1) {
+				return fmt.Errorf("--page and --page-size must be positive")
 			}
-
+			sortBy, _ := cmd.Flags().GetString("sort")
+			include, _ := cmd.Flags().GetString("include")
+			if include != "" && cfg.GetOutput() != "json" {
+				return fmt.Errorf("--include requires --output json")
+			}
+			var parentIDs []string
+			if all {
+				for _, parent := range cfg.Parents {
+					if cmd.Flags().Changed(parent.Flag) {
+						return fmt.Errorf("--all cannot be combined with --%s", parent.Flag)
+					}
+				}
+			} else {
+				parentIDs, err = resolveParents(ctx, client, cmd, cfg.Parents)
+				if err != nil {
+					return err
+				}
+			}
 			var opts *terrakube.ListOptions
 			filter, _ := cmd.Flags().GetString("filter")
 			parts := []string{}
@@ -214,20 +235,37 @@ func newListCmd[T any](cfg Config[T]) *cobra.Command {
 					parts = append(parts, lf.Attribute+"=="+QuoteRSQL(v))
 				}
 			}
-			if len(parts) > 0 {
-				opts = &terrakube.ListOptions{Filter: strings.Join(parts, ";")}
+			if len(parts) > 0 || page > 0 || size > 0 || sortBy != "" || include != "" {
+				opts = &terrakube.ListOptions{Filter: strings.Join(parts, ";"), Sort: sortBy, Include: include, Page: page, PageSize: size}
 			}
 
-			result, err := cfg.List(ctx, client, parentIDs, opts)
+			var result []*T
+			if all {
+				result, err = cfg.ListTopLevel(ctx, client, opts)
+			} else {
+				result, err = cfg.List(ctx, client, parentIDs, opts)
+			}
 			if err != nil {
 				return err
 			}
 
+			if include != "" {
+				return output.RenderCompound(os.Stdout, result, include)
+			}
 			return output.Render(os.Stdout, result, cfg.GetOutput())
 		},
 	}
 
 	addParentFlags(cmd, cfg.Parents)
+	if cfg.ListTopLevel != nil {
+		cmd.Flags().Bool("all", false, "List across all accessible parents (omit parent flags)")
+	}
+	if cfg.Paged {
+		cmd.Flags().Int("page", 0, "Page number, starting at 1")
+		cmd.Flags().Int("page-size", 0, "Maximum entries to request on one page")
+	}
+	cmd.Flags().String("sort", "", "Comma-separated sort keys, e.g. -name for descending")
+	cmd.Flags().String("include", "", "Include related records in a JSON:API document (JSON only)")
 	cmd.Flags().String("filter", "", "RSQL filter expression")
 	for _, lf := range cfg.ListFilters {
 		cmd.Flags().String(lf.Flag, "", lf.Description)

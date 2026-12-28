@@ -38,6 +38,9 @@ func init() {
 		Fields: []resource.FieldDef{
 			{StructField: "JobStatus", Flag: "job-status", Short: "s", Type: resource.String, Required: true, Description: "Job status triggering notification (completed, failed, etc.)"},
 		},
+		ListTopLevel: func(ctx context.Context, c *terrakube.Client, opts *terrakube.ListOptions) ([]*terrakube.NotificationTrigger, error) {
+			return c.NotificationTriggers.ListTopLevel(ctx, opts)
+		},
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.NotificationTrigger, error) {
 			return c.NotificationTriggers.List(ctx, pIDs[0], pIDs[1], opts)
 		},
