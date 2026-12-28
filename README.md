@@ -639,9 +639,11 @@ terrakube job update -o my-org -w prod --id 42 --comments "Reviewed"
 
 Use `--all` only where listed in help. Omit parent flags. The CLI ignores parent environment variables when you pass `--all`. It lists across parents accessible to the caller. With `--include`, select JSON output to receive a document with data and included records. Paging is available for workspace, workspace-tag, workspace-access, action, agent, federated and organization-variable. Omit paging controls to retain the normal list behavior.
 
+Use `run-trigger list --all` for all accessible destinations or `run-trigger list -o my-org -w prod` for one destination. Run triggers support filters, sorting and includes. They do not accept paging flags.
+
 ### Writing resources on 2.34.3
 
-- Actions require a string `--id` on create. Webhooks and events generate UUIDs. Use `--migrated-v2=true` for shared repository hooks and false to switch back. Event paths use PATTERN or REGEX.
+- Actions require a string `--id` on create. Webhooks and events generate UUIDs. Use `--migrated-v2=true` for shared repository hooks and false to switch back. Supply `--path` for events and use PATTERN or REGEX. A failed provider call can return HTTP 424. Read the webhook before retrying. Migration regression tests use a GitLab mock. Real provider behavior remains unverified.
 - Pass `--target-addrs` and `--replace-addrs` when creating a job. Standalone address creation cannot supply the required type on this server. Manage existing addresses while the job is pending.
 - Set job variables, job template and run-trigger source on creation. Use `template list -o my-org` because a server with organization-less templates can fail on a global read.
 - To clear a workspace project, pass `--project=""`. To empty the notification template set, pass `--templates=""`. Omitted fields remain unchanged.
