@@ -23,6 +23,7 @@ func init() {
 		Aliases: []string{"jobs"},
 		Parents: jobParents,
 		Fields: []resource.FieldDef{
+			{StructField: "Comments", Flag: "comments", Type: resource.String, Description: "Job comments"},
 			{StructField: "TemplateReference", Flag: "template-reference", Short: "t", Type: resource.String, Required: true, Resolver: templateResolver, Description: "Template to run, by name or ID"},
 			{StructField: "Output", Flag: "job-output", Type: resource.String, Hidden: true, Description: "Job output log (executor only)"},
 			{StructField: "Status", Flag: "status", Type: resource.String, Description: "Job status"},

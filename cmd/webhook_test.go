@@ -22,8 +22,12 @@ func TestWebhookCreateID(t *testing.T) {
 				Attributes map[string]any
 			}
 		}
+		// A server default must survive when the caller omits the flag.
 		if err := json.NewDecoder(r.Body).Decode(&doc); err != nil || uuid.Validate(doc.Data.ID) != nil {
 			t.Errorf("missing UUID: %v", err)
+		}
+		if _, present := doc.Data.Attributes["migratedV2"]; present {
+			t.Error("omitted migratedV2 was sent")
 		}
 		w.Header().Set("Content-Type", "application/vnd.api+json")
 		_ = jsonapi.MarshalPayload(w, testutil.FixtureWebhook())
@@ -116,5 +120,26 @@ func TestCmdWebhookListMissingOrg(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "organization") {
 		t.Errorf("expected error to mention organization, got: %v", err)
+	}
+}
+
+func TestWebhookExplicitSharedMode(t *testing.T) {
+	resetGlobalFlags()
+	ts := setupTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var doc struct {
+			Data struct{ Attributes map[string]any }
+		}
+		if err := json.NewDecoder(r.Body).Decode(&doc); err != nil {
+			t.Error(err)
+		}
+		if len(doc.Data.Attributes) != 1 || doc.Data.Attributes["migratedV2"] != false {
+			t.Errorf("attributes: %v", doc.Data.Attributes)
+		}
+		w.Header().Set("Content-Type", "application/vnd.api+json")
+		_ = jsonapi.MarshalPayload(w, testutil.FixtureWebhook())
+	}))
+	defer ts.Close()
+	if _, err := executeCommand("webhook", "update", "-o", routeParents[0], "-w", routeParents[1], "--id", routeID, "--migrated-v2=false"); err != nil {
+		t.Fatal(err)
 	}
 }
