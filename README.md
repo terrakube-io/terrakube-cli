@@ -596,11 +596,30 @@ These can change in any release:
 
 A command or flag that is going away stays for at least one minor release with a deprecation warning, and is removed only in the next major version. [CHANGELOG.md](CHANGELOG.md) lists every change, including what broke between the betas and 1.0.
 
+### Scope and query options
+
+Use `job list -o my-org` for the organization or add `-w prod` to restrict it to a workspace. Creation requires a workspace. Other job commands verify a supplied workspace before returning an item or making a change. A mismatch stops the command. Collection references and notification configurations also honor the selected workspace.
+
+```sh
+terrakube workspace list -o my-org --sort=-name --page 1 --page-size 25
+terrakube workspace list --all --include organization
+terrakube job update -o my-org -w prod --id 42 --comments "Reviewed"
+```
+
+Use `--all` only where listed in help. Omit parent flags and their environment variables. It lists across parents accessible to the caller. With `--include`, select JSON output to receive a document with data and included records. Paging is available for workspace, workspace-tag, workspace-access, action, agent, federated and organization-variable. Omit paging controls to retain the normal list behavior.
+
+### Writing resources on 2.34.3
+
+- Actions require a string `--id` on create. Webhooks and events generate UUIDs. Use `--migrated-v2=true` for shared repository hooks and false to switch back. Event paths use PATTERN or REGEX.
+- Pass `--target-addrs` and `--replace-addrs` when creating a job. Standalone address creation cannot supply the required type on this server. Manage existing addresses while the job is pending.
+- Set job variables, job template and run-trigger source on creation. Use `template list -o my-org` because a server with organization-less templates can fail on a global read.
+- To clear a workspace project, pass `--project=""`. To empty the notification template set, pass `--templates=""`. Omitted fields remain unchanged.
+
 ### Server compatibility
 
 | CLI | Terrakube server |
 |---|---|
-| 1.0.x | 2.34.0 or later. Tested against 2.34.1 |
+| 1.0.x | 2.34.0 or later. Targeted integration tests on 2.34.3 |
 
 Policies, run triggers, `login --web` through the Terrakube login broker, and live step logs (`job logs --follow`) all need API features added in 2.34.0. Other commands may work against older servers, but that is not tested.
 

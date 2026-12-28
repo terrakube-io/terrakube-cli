@@ -49,7 +49,7 @@ const (
 )
 
 var routeCases = []routeCase{
-	{cmd: "action", typ: "action", base: "action", create: []string{"--name", "n", "--id", "docs"}, update: []string{"--name", "updated"}},
+	{cmd: "action", typ: "action", base: "action", create: []string{"--name", "n", "--id", "docs", "--type", "text", "--action", "{}", "--display-criteria", "{}", "--label", "example", "--category", "docs", "--version", "1"}, update: []string{"--name", "updated"}},
 	{cmd: "address", typ: "address", parents: []string{"organization", "job"}, base: routeOrg + "job/{2}/address", create: []string{"--name", "n"}},
 	{cmd: "agent", typ: "agent", parents: []string{"organization"}, base: routeOrg + "agent", create: []string{"--name", "n", "--url", "http://a"}},
 	{cmd: "collection", typ: "collection", parents: []string{"organization"}, base: routeOrg + "collection", create: []string{"--name", "n"}},
@@ -66,7 +66,7 @@ var routeCases = []routeCase{
 		cmd: "implementation", typ: "implementation", parents: []string{"organization", "provider", "provider-version"},
 		base: routeOrg + "provider/{2}/version/{3}/implementation", create: []string{"--arch", "a", "--filename", "f", "--os", "o"},
 	},
-	{cmd: "job", typ: "job", parents: []string{"organization", "workspace"}, base: routeOrg + "job", create: []string{"--template-reference", "77777777-7777-4777-8777-777777777777"}},
+	{cmd: "job", typ: "job", parents: []string{"organization", "workspace"}, base: routeOrg + "job", update: []string{"--comments", "reviewed"}, create: []string{"--template-reference", "77777777-7777-4777-8777-777777777777"}},
 	{cmd: "module", typ: "module", parents: []string{"organization"}, base: routeOrg + "module", create: []string{"--name", "n"}},
 	{cmd: "module-version", typ: "module_version", parents: []string{"organization", "module"}, base: routeOrg + "module/{2}/version", create: []string{"--version", "1.0.0"}},
 	{
@@ -129,7 +129,7 @@ var routeCases = []routeCase{
 		},
 	},
 	{cmd: "webhook", typ: "webhook", parents: []string{"organization", "workspace"}, base: routeOrgWs + "webhook", update: []string{"--remote-hook-id", "r"}},
-	{cmd: "webhook-event", typ: "webhook_event", parents: []string{"organization", "workspace", "webhook"}, base: routeOrgWs + "webhook/{3}/events", update: []string{"--branch", "main"}},
+	{cmd: "webhook-event", typ: "webhook_event", parents: []string{"organization", "workspace", "webhook"}, base: routeOrgWs + "webhook/{3}/events", create: []string{"--path", "**"}, update: []string{"--branch", "main"}},
 	{cmd: "workspace", typ: "workspace", parents: []string{"organization"}, base: routeOrg + "workspace", create: []string{"--name", "n"}, del: []string{"--hard"}},
 	{cmd: "workspace-access", typ: "access", parents: []string{"organization", "workspace"}, base: routeOrgWs + "access", create: []string{"--name", "n"}},
 	// The schedule API is keyed by workspace alone; the org flag is not part of the path.

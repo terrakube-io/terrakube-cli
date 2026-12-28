@@ -20,7 +20,7 @@ func init() {
 		// --workspace is the destination: the workspace that gets the runs.
 		Parents: runScope,
 		Fields: []resource.FieldDef{
-			{StructField: "SourceWorkspace", Flag: "source", Type: resource.Relationship, RelType: "workspace", Resolver: workspaceResolver, Required: true, Description: "Source workspace whose applies start a run in --workspace, by name or ID (fixed once created)"},
+			{StructField: "SourceWorkspace", Flag: "source", CreateOnly: true, Type: resource.Relationship, RelType: "workspace", Resolver: workspaceResolver, Required: true, Description: "Source workspace whose applies start a run in --workspace, by name or ID (fixed once created)"},
 			{StructField: "Enabled", Flag: "enabled", Type: resource.Bool, Description: "Fire the trigger (server default: true)"},
 			{StructField: "Template", Flag: "template", Short: "t", Type: resource.Relationship, RelType: "template", Resolver: templateResolver, Description: "Template for the triggered run, by name or ID (\"\" uses the destination's default template)"},
 		},

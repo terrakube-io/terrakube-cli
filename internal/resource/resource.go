@@ -51,6 +51,8 @@ type ParentScope struct {
 
 // FieldDef maps a CLI flag to a struct field.
 type FieldDef struct {
+	CreateOnly  bool
+	Choices     []string
 	StructField string
 	Flag        string
 	Short       string
@@ -579,6 +581,9 @@ func addParentFlags(cmd *cobra.Command, parents []ParentScope) {
 
 func addFieldFlags(cmd *cobra.Command, fields []FieldDef, forCreate bool) {
 	for _, f := range fields {
+		if !forCreate && f.CreateOnly {
+			continue
+		}
 		desc := f.Description
 		if desc == "" {
 			desc = f.Flag
@@ -645,6 +650,9 @@ func setFieldFromFlag(cmd *cobra.Command, f FieldDef, obj any) error {
 		// Sent as a relationship by addRelationships, not stored in the struct.
 	case String:
 		val, _ := cmd.Flags().GetString(f.Flag)
+		if len(f.Choices) > 0 && !slices.Contains(f.Choices, val) {
+			return fmt.Errorf("--%s must be one of %s", f.Flag, strings.Join(f.Choices, ", "))
+		}
 		if f.FileFlag != "" && cmd.Flags().Changed(f.FileFlag) {
 			path, _ := cmd.Flags().GetString(f.FileFlag)
 			b, err := os.ReadFile(path) //nolint:gosec // the user names the file to send

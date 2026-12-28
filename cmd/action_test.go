@@ -89,7 +89,7 @@ func TestCmdActionCreateE2E(t *testing.T) {
 	ts := setupTestServer(handler)
 	defer ts.Close()
 
-	out, err := executeCommand("action", "create", "--id", "docs", "--name", "tf-plan")
+	out, err := executeCommand("action", "create", "--id", "docs", "--type", "text", "--action", "{}", "--display-criteria", "{}", "--label", "example", "--category", "docs", "--version", "1", "--name", "tf-plan")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
