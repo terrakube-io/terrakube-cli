@@ -327,6 +327,9 @@ func TestReleaseCommandValidation(t *testing.T) {
 		{[]string{"action", "create", "--name", "docs", "--id", "docs"}, `"action", "category", "display-criteria", "label", "type", "version"`},
 		{[]string{"webhook-event", "create", "-o", routeParents[0], "-w", routeParents[1], "--webhook", routeParents[2]}, `"path"`},
 		{[]string{"webhook-event", "create", "-o", routeParents[0], "-w", routeParents[1], "--webhook", routeParents[2], "--path", "*", "--path-type", "GLOB"}, "PATTERN, REGEX"},
+		{[]string{"run-trigger", "create", "-o", routeParents[0], "-w", routeParents[1], "--source", " "}, "--source cannot be blank"},
+		{[]string{"policy-exemption", "update", "-o", routeParents[0], "--id", routeID, "--policy-set", ""}, "--policy-set cannot be blank"},
+		{[]string{"policy-exemption", "update", "-o", routeParents[0], "--id", routeID, "--policy-set", "  "}, "--policy-set cannot be blank"},
 		{[]string{"run-trigger", "update", "--source", routeParents[0]}, "unknown flag: --source"},
 	} {
 		resetGlobalFlags()
