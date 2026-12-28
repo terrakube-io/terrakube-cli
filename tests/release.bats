@@ -10,7 +10,7 @@ setup() {
     org=(-o "$ORG_ID")
     ws=("${org[@]}" -w "$WORKSPACE_ID")
     other=("${org[@]}" -w "$OTHER_WORKSPACE_ID")
-    action_id= collection= ref= config= v= w= hook= event= first= second= restore_ws=
+    action_id= collection= ref= config= v= w= hook= event= first= second= trigger= restore_ws=
     key="cli-$BATS_TEST_NUMBER-$$-$RANDOM"
 }
 
@@ -18,6 +18,7 @@ setup() {
 # report failures after the remaining resources have been handled.
 teardown() {
     local failed=0
+    if [[ -n $trigger ]]; then tk run-trigger delete "${ws[@]}" --id "$trigger" >/dev/null || failed=1; fi
     cleanup() { tk "$@" >/dev/null || failed=1; }
     if [[ -n $restore_ws ]]; then
         cleanup workspace update "${org[@]}" --id "$WORKSPACE_ID" --project "" --description "$original_description"
@@ -201,4 +202,13 @@ wait_for_mode() {
     tk webhook update "${parent[@]}" --id "$hook" --migrated-v2=false >/dev/null
     tk webhook get "${parent[@]}" --id "$hook" | jq -e '.attributes.migratedV2 == false'
     wait_for_mode v1
+}
+
+@test "global run triggers respect filters, includes and destination scope" {
+    trigger=$(tk run-trigger create "${ws[@]}" --source "$OTHER_WORKSPACE_ID" --enabled=false | jq -er .id)
+    tk run-trigger list "${ws[@]}" | jq -e --arg id "$trigger" 'any(.[]; .id == $id)'
+    tk run-trigger list "${other[@]}" | jq -e --arg id "$trigger" 'all(.[]; .id != $id)'
+    TERRAKUBE_ORGANIZATION=unused TERRAKUBE_WORKSPACE=unused tk run-trigger list --all --filter "id==$trigger" --sort=-id --include sourceWorkspace |
+        jq -e --arg id "$trigger" --arg source "$OTHER_WORKSPACE_ID" '([.data[].id] == [$id]) and any(.included[]; .id == $source)'
+    tk run-trigger list --all --filter "id==$trigger;enabled==true" | jq -e 'length == 0'
 }

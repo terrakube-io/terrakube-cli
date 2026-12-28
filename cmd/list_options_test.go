@@ -36,3 +36,28 @@ func TestListRejectsAmbiguousSelection(t *testing.T) {
 		ts.Close()
 	}
 }
+
+func TestGlobalRunTriggers(t *testing.T) {
+	resetGlobalFlags()
+	t.Setenv("TERRAKUBE_ORGANIZATION", "ambient")
+	t.Setenv("TERRAKUBE_WORKSPACE", "ambient")
+	ts := setupTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		if r.Method != "GET" || r.URL.Path != "/api/v1/runTrigger" || q.Get("filter[runTrigger]") != "enabled==false" || q.Get("sort") != "-id" || q.Get("include") != "sourceWorkspace" || len(q) != 3 {
+			t.Errorf("unexpected request %s %s", r.Method, r.URL)
+		}
+		w.Header().Set("Content-Type", "application/vnd.api+json")
+		_, _ = fmt.Fprint(w, `{"data":[]}`)
+	}))
+	defer ts.Close()
+	got, err := executeCommand("run-trigger", "list", "--all", "--filter", "enabled==false", "--sort=-id", "--include", "sourceWorkspace")
+	if err != nil || !strings.Contains(got, `"data"`) {
+		t.Fatalf("expected empty compound response, got %s (%v)", got, err)
+	}
+	for _, args := range [][]string{{"-o", routeParents[0]}, {"-w", routeParents[1]}, {"--page", "1"}, {"--page-size", "10"}} {
+		resetGlobalFlags()
+		if _, err := executeCommand(append([]string{"run-trigger", "list", "--all"}, args...)...); err == nil {
+			t.Error("expected error", args)
+		}
+	}
+}

@@ -24,6 +24,9 @@ func init() {
 			{StructField: "Enabled", Flag: "enabled", Type: resource.Bool, Description: "Fire the trigger (server default: true)"},
 			{StructField: "Template", Flag: "template", Short: "t", Type: resource.Relationship, RelType: "template", Resolver: templateResolver, Description: "Template for the triggered run, by name or ID (\"\" uses the destination's default template)"},
 		},
+		ListTopLevel: func(ctx context.Context, c *terrakube.Client, opts *terrakube.ListOptions) ([]*terrakube.RunTrigger, error) {
+			return c.RunTriggers.ListTopLevel(ctx, opts)
+		},
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.RunTrigger, error) {
 			return c.RunTriggers.List(ctx, pIDs[0], pIDs[1], opts)
 		},

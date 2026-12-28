@@ -537,6 +537,7 @@ A job waiting for approval is listed with `job list -o my-org -w prod --status w
 A run trigger starts a run in one workspace after an apply in another. `-w` is the workspace that gets the run, `--source` the one whose apply fires it; without `--template` the run uses the destination's default template:
 
 ```bash
+terrakube run-trigger list --all --include sourceWorkspace,destinationWorkspace
 terrakube run-trigger create -o my-org -w app --source network --template Apply
 terrakube run-trigger update -o my-org -w app --id <TRIGGER_ID> --enabled=false
 ```
