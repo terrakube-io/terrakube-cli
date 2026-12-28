@@ -11,6 +11,7 @@ setup() {
     ws=("${org[@]}" -w "$WORKSPACE_ID")
     other=("${org[@]}" -w "$OTHER_WORKSPACE_ID")
     action_id= collection= ref= config= v= w= hook= event= first= second= restore_ws=
+    template_trigger=
     key="cli-$BATS_TEST_NUMBER-$$-$RANDOM"
 }
 
@@ -19,6 +20,7 @@ setup() {
 teardown() {
     local failed=0
     cleanup() { tk "$@" >/dev/null || failed=1; }
+    if [[ -n $template_trigger ]]; then cleanup run-trigger delete "${ws[@]}" --id "$template_trigger"; fi
     if [[ -n $restore_ws ]]; then
         cleanup workspace update "${org[@]}" --id "$WORKSPACE_ID" --project "" --description "$original_description"
     fi
@@ -65,12 +67,20 @@ tk() { "$TERRAKUBE_BIN" "$@"; }
 @test "job comment and explicit false survive readback" {
     tk job update "${ws[@]}" --id "$JOB_ID" --comments "$key" --refresh=false
     tk job get "${org[@]}" --id "$JOB_ID" | jq -e --arg key "$key" '.attributes | .comments == $key and .refresh == false'
+    tk job update "${ws[@]}" --id "$JOB_ID" --refresh=true
+    tk job get "${org[@]}" --id "$JOB_ID" | jq -e --arg key "$key" '.attributes | .comments == $key and .refresh == true'
+    tk job update "${ws[@]}" --id "$JOB_ID" --comments ""
+    tk job get "${org[@]}" --id "$JOB_ID" | jq -e '.attributes | (.comments // "") == "" and .refresh == true'
 }
 
 @test "creation accepts a caller-assigned action ID" {
     tk action create --id "$key" --name "$key" --type text --label Audit --category audit --version 1 --action '{}' --display-criteria '{}' --active=false
     action_id="$key"
     tk action get --id "$key" | jq -e --arg id "$key" '.id == $id and .attributes.active == false'
+    tk action update --id "$key" --active=true
+    tk action get --id "$key" | jq -e --arg id "$key" '.attributes | .active == true and .name == $id and .label == "Audit"'
+    tk action update --id "$key" --active=false --label Changed
+    tk action get --id "$key" | jq -e '.attributes | .active == false and .label == "Changed" and .category == "audit"'
 }
 
 @test "paged compound response contains only the requested links" {
@@ -159,6 +169,42 @@ tk() { "$TERRAKUBE_BIN" "$@"; }
     tk workspace get "${org[@]}" --id "$WORKSPACE_ID" | jq -e --arg id "$second" '.relationships.project.data.id == $id'
     tk workspace update "${org[@]}" --id "$WORKSPACE_ID" --project ""
     tk workspace get "${org[@]}" --id "$WORKSPACE_ID" | jq -e '.relationships.project.data == null'
+}
+
+@test "notification template membership survives omission, replacement and clearing" {
+    plan=$(tk template list "${org[@]}" | jq -er '.[] | select(.attributes.name == "Plan") | .id')
+    destroy=$(tk template list "${org[@]}" | jq -er '.[] | select(.attributes.name == "Destroy") | .id')
+    config=$(tk notification-configuration create "${org[@]}" --name "$key" --channel-type WEBHOOK --destination-url https://example.invalid/test --active=false --templates Plan,Destroy | jq -er .id)
+    conf=("${org[@]}" --id "$config")
+    links() {
+        tk notification-configuration get "${conf[@]}" | jq -ce '[.relationships.templates.data[]?.id] | sort'
+    }
+    pair=$(jq -cn --arg a "$plan" --arg b "$destroy" '[$a,$b] | sort')
+    [ "$(links)" = "$pair" ]
+    tk notification-configuration update "${conf[@]}" --description retained
+    [ "$(links)" = "$pair" ]
+    tk notification-configuration update "${conf[@]}" --templates Plan
+    [ "$(links)" = "[\"$plan\"]" ]
+    tk notification-configuration update "${conf[@]}" --templates ""
+    [ "$(links)" = '[]' ]
+}
+
+@test "run trigger template can be replaced and cleared without changing the source" {
+    plan=$(tk template list "${org[@]}" | jq -er '.[] | select(.attributes.name == "Plan") | .id')
+    destroy=$(tk template list "${org[@]}" | jq -er '.[] | select(.attributes.name == "Destroy") | .id')
+    template_trigger=$(tk run-trigger create "${ws[@]}" --source "$OTHER_WORKSPACE_ID" --template Plan --enabled=false | jq -er .id)
+    args=("${ws[@]}" --id "$template_trigger")
+    check_template() {
+        tk run-trigger get "${args[@]}" | jq -e --arg source "$OTHER_WORKSPACE_ID" --arg template "$1" '
+            .relationships | .sourceWorkspace.data.id == $source and (.template.data.id // "") == $template'
+    }
+    check_template "$plan"
+    tk run-trigger update "${args[@]}" --enabled=false
+    check_template "$plan"
+    tk run-trigger update "${args[@]}" --template Destroy
+    check_template "$destroy"
+    tk run-trigger update "${args[@]}" --template ""
+    check_template ""
 }
 
 # The mock stores only hook IDs and modes. Reconciliation runs after commit.
