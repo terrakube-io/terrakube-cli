@@ -122,15 +122,26 @@ tk() { "$TERRAKUBE_BIN" "$@"; }
     tk notification-configuration get "${org[@]}" --id "$config" | jq -e --arg key "$key" '.attributes.name == $key'
 }
 
-@test "webhook and event IDs survive creation and priority can be zero" {
-    v=$(tk vcs create "${org[@]}" --name "$key" --description fixture --vcs-type GITHUB --connection-type STANDALONE --client-id fixture --client-secret dummy --endpoint https://example.invalid --vcs-api-url https://example.invalid | jq -er .id)
-    w=$(tk workspace create "${org[@]}" --name "$key" --source "https://example.invalid/team/$key" --branch main --folder / --iac-type tofu --iac-version 1.12.5 --execution-mode remote --vcs "$v" | jq -er .id)
+create_mock_webhook() {
+    [[ -n ${GITLAB_MOCK_PORT:-} ]] || skip "requires the disposable GitLab mock"
+    [[ $GITLAB_MOCK_PORT =~ ^[0-9]+$ ]]
+    mock="http://127.0.0.1:$GITLAB_MOCK_PORT"
+    api=http://cli-gitlab:8080
+    curl -fsS --max-time 3 -X POST "$mock/allow"
+    v=$(tk vcs create "${org[@]}" --name "$key" --description mock --vcs-type GITLAB --connection-type STANDALONE --client-id fixture --client-secret dummy --access-token fixture --endpoint "$api" --vcs-api-url "$api/api/v4" | jq -er .id)
+    w=$(tk workspace create "${org[@]}" --name "$key" --source "https://gitlab.invalid/team/$key" --branch main --folder / --iac-type tofu --iac-version 1.12.5 --execution-mode remote --vcs "$v" | jq -er .id)
     parent=("${org[@]}" -w "$w")
-    hook=$(tk webhook create "${parent[@]}" --migrated-v2=true | jq -er .id)
-    tk webhook get "${parent[@]}" --id "$hook" | jq -e '.attributes.migratedV2 == true'
+    hook=$(tk webhook create "${parent[@]}" --migrated-v2=false | jq -er .id)
     event=$(tk webhook-event create "${parent[@]}" --webhook "$hook" --path '**' --path-type PATTERN --event PUSH --branch main --priority 1 --template-id Plan | jq -er .id)
+}
+
+@test "webhook and event IDs survive creation and priority can be zero" {
+    # Keep the hook in legacy mode while testing IDs and priority so event
+    # writes cannot race shared repository reconciliation during teardown.
+    create_mock_webhook
+    tk webhook get "${parent[@]}" --id "$hook" | jq -e --arg id "$hook" '.id == $id and .attributes.migratedV2 == false'
     tk webhook-event update "${parent[@]}" --webhook "$hook" --id "$event" --priority 0
-    tk webhook-event get "${parent[@]}" --webhook "$hook" --id "$event" | jq -e '.attributes.priority == 0'
+    tk webhook-event get "${parent[@]}" --webhook "$hook" --id "$event" | jq -e --arg id "$event" '.id == $id and .attributes.priority == 0'
 }
 
 @test "job creation persists target and replacement addresses" {
@@ -222,16 +233,7 @@ wait_for_mode() {
 }
 
 @test "GitLab mock observes shared and legacy hooks and rejects a failed migration" {
-    [[ -n ${GITLAB_MOCK_PORT:-} ]] || skip "requires the disposable GitLab mock"
-    [[ $GITLAB_MOCK_PORT =~ ^[0-9]+$ ]]
-    mock="http://127.0.0.1:$GITLAB_MOCK_PORT"
-    api=http://cli-gitlab:8080
-    curl -fsS --max-time 3 -X POST "$mock/allow"
-    v=$(tk vcs create "${org[@]}" --name "$key" --description mock --vcs-type GITLAB --connection-type STANDALONE --client-id fixture --client-secret dummy --access-token fixture --endpoint "$api" --vcs-api-url "$api/api/v4" | jq -er .id)
-    w=$(tk workspace create "${org[@]}" --name "$key" --source "https://gitlab.invalid/team/$key" --branch main --folder / --iac-type tofu --iac-version 1.12.5 --execution-mode remote --vcs "$v" | jq -er .id)
-    parent=("${org[@]}" -w "$w")
-    hook=$(tk webhook create "${parent[@]}" --migrated-v2=false | jq -er .id)
-    event=$(tk webhook-event create "${parent[@]}" --webhook "$hook" --path '**' --path-type PATTERN --event PUSH --branch main --priority 1 --template-id Plan | jq -er .id)
+    create_mock_webhook
     wait_for_mode v1
     tk webhook update "${parent[@]}" --id "$hook" --migrated-v2=true >/dev/null
     tk webhook get "${parent[@]}" --id "$hook" | jq -e '.attributes.migratedV2 == true'
