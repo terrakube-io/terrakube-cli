@@ -2,11 +2,12 @@ package cmd
 
 import (
 	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"net/http"
 	"strings"
 	"testing"
-	"time"
 
-	"github.com/spf13/viper"
 	terrakube "github.com/terrakube-io/terrakube-go"
 )
 
@@ -110,43 +111,6 @@ func fakeJWT(claims string) string {
 	return enc([]byte(`{"alg":"none"}`)) + "." + enc([]byte(claims)) + ".sig"
 }
 
-// AC-34: policy-override create sends the justification, plus who overrode
-// and when, which the server stores as required columns.
-func TestCmdPolicyOverrideCreate(t *testing.T) {
-	cases := []struct {
-		token, by string
-	}{
-		{fakeJWT(`{"email":"ann@example.com","name":"Ann (Token)"}`), "ann@example.com"},
-		{fakeJWT(`{"preferred_username":"ann"}`), "ann"},
-		{fakeJWT(`{"name":"Ann (Token)"}`), "Ann (Token)"},
-		{fakeJWT(`not json`), "cli-user"},
-		{"opaque-token", "cli-user"},
-	}
-	for _, c := range cases {
-		t.Run(c.by, func(t *testing.T) {
-			resetGlobalFlags()
-			calls := fakeAPI(t, nil, &terrakube.PolicyOverride{ID: "o1"})
-			viper.Set("token", c.token)
-			before := time.Now().UTC().Truncate(time.Second)
-			if _, err := executeCommand("policy-override", "create", "-o", polOrg, "--job", "42",
-				"--policy-evaluation", polEval, "--justification", "accepted risk"); err != nil {
-				t.Fatal(err)
-			}
-			path, attrs, _ := onlyWrite(t, calls())
-			if !strings.HasSuffix(path, "/job/42/policyEvaluation/"+polEval+"/override") {
-				t.Errorf("path %s", path)
-			}
-			if attrs["justification"] != "accepted risk" || attrs["overriddenBy"] != c.by {
-				t.Errorf("attributes %v", attrs)
-			}
-			at, err := time.Parse(time.RFC3339, attrs["overriddenAt"].(string))
-			if err != nil || at.Before(before) || at.After(time.Now().Add(time.Second)) {
-				t.Errorf("overriddenAt %v (%v)", attrs["overriddenAt"], err)
-			}
-		})
-	}
-}
-
 // AC-34: --justification is required.
 func TestCmdPolicyOverrideNeedsJustification(t *testing.T) {
 	resetGlobalFlags()
@@ -157,5 +121,41 @@ func TestCmdPolicyOverrideNeedsJustification(t *testing.T) {
 	}
 	if got := calls(); len(got) != 0 {
 		t.Errorf("expected no request, got %v", got)
+	}
+}
+
+func TestCmdPolicyOverrideCreate(t *testing.T) {
+	for _, reason := range []string{"", "   ", "reviewed"} {
+		resetGlobalFlags()
+		ts := setupTestServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if strings.TrimSpace(reason) == "" {
+				t.Error("blank reason reached server")
+			}
+			w.Header().Set("Content-Type", "application/vnd.api+json")
+			switch {
+			case r.Method == http.MethodPost:
+				if r.URL.Path != "/remote/tfe/v2/policy-checks/"+polEval+"/actions/override" {
+					t.Errorf("path %s", r.URL.Path)
+				}
+				var body map[string]any
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil || len(body) != 1 || body["justification"] != reason {
+					t.Errorf("payload %v: %v", body, err)
+				}
+				_, _ = fmt.Fprint(w, `{}`)
+			case strings.HasSuffix(r.URL.Path, "/override"):
+				_, _ = fmt.Fprint(w, `{"data":{"type":"policy_override","id":"saved","attributes":{"justification":"reviewed","overriddenBy":"server-user"}}}`)
+			default:
+				_, _ = fmt.Fprintf(w, `{"data":{"type":"policy_evaluation","id":%q}}`, polEval)
+			}
+		}))
+		out, err := executeCommand("policy-override", "create", "-o", routeParents[0], "--job", "42", "--policy-evaluation", polEval, "--justification", reason)
+		ts.Close()
+		if strings.TrimSpace(reason) == "" {
+			if err == nil || !strings.Contains(err.Error(), "justification") {
+				t.Errorf("expected validation error, got %v", err)
+			}
+		} else if err != nil || !strings.Contains(out, "server-user") || !strings.Contains(out, "saved") {
+			t.Errorf("readback: %s %v", out, err)
+		}
 	}
 }

@@ -162,6 +162,14 @@ func routeServer(t *testing.T, typ string) (reqs func() []string) {
 		got = append(got, r.Method+" "+r.URL.Path)
 		mu.Unlock()
 		switch {
+		case typ == "policy_override" && r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/policyEvaluation/"+routeParents[2]):
+			w.Header().Set("Content-Type", "application/vnd.api+json")
+			_, _ = fmt.Fprintf(w, `{"data":{"type":"policy_evaluation","id":%q}}`, routeParents[2])
+			return
+		case typ == "policy_override" && strings.HasSuffix(r.URL.Path, "/override") && r.Method == http.MethodGet:
+			w.Header().Set("Content-Type", "application/vnd.api+json")
+			_, _ = fmt.Fprintf(w, `{"data":{"type":"policy_override","id":%q}}`, routeID)
+			return
 		case typ == "reference" && strings.HasSuffix(r.URL.Path, "/collection/"+routeParents[1]):
 			w.Header().Set("Content-Type", "application/vnd.api+json")
 			_, _ = fmt.Fprintf(w, `{"data":{"type":"collection","id":%q}}`, routeParents[1])
@@ -252,6 +260,9 @@ func TestResourceRoutes(t *testing.T) {
 					t.Fatalf("%v: %v (out=%q)", full, err, out)
 				}
 				expected := []string{want}
+				if c.cmd == "policy-override" && verb == "create" {
+					expected = []string{"GET " + strings.TrimSuffix(base, "/override"), "POST /remote/tfe/v2/policy-checks/" + routeParents[2] + "/actions/override", "GET " + base}
+				}
 				if c.cmd == "job" && (verb == "delete" || verb == "update") {
 					expected = []string{"GET " + item, want}
 				}
