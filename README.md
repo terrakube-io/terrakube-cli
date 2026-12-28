@@ -293,6 +293,8 @@ bats tests/e2e_operations.bats
 
 Use only a disposable instance with a fresh database. The suite changes data and inserts synthetic service records for a history, a step and a failed soft policy. Destroy the instance after testing. It does not require a real cloud run.
 
+For the read-only scenario, create a team in this organization with job management disabled. Export `TERRAKUBE_READER_TOKEN` for a member with read access and no elevated roles. The scenario skips when the token is absent. Use a workspace without a project for `WORKSPACE_ID`.
+
 Create an organization with the Plan template, admin access and two distinct workspaces. Export their IDs as `ORG_ID`, `WORKSPACE_ID` and `OTHER_WORKSPACE_ID`. Set the API URL and test PAT as above. Point psql at the disposable database using your local PostgreSQL connection settings. Use a new cancelled job and new fixtures each time.
 
 ```bash

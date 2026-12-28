@@ -111,3 +111,30 @@ tk() { "$TERRAKUBE_BIN" "$@"; }
     [ "$status" -ne 0 ]
     [[ "$output" == *"--target-addrs"* ]]
 }
+
+@test "a read-only team can read the job without changing it" {
+    if [ -z "${TERRAKUBE_READER_TOKEN:-}" ]; then
+        skip "requires a read-only team fixture"
+    fi
+    before=$(tk job get "${ws[@]}" --id "$JOB_ID" | jq -S .attributes)
+    TERRAKUBE_TOKEN="$TERRAKUBE_READER_TOKEN" tk job get "${ws[@]}" --id "$JOB_ID" | jq -e --arg id "$JOB_ID" '.id == $id'
+    TERRAKUBE_TOKEN="$TERRAKUBE_READER_TOKEN" run tk job update "${ws[@]}" --id "$JOB_ID" --comments denied
+    [ "$status" -ne 0 ]
+    [[ "$output" == *403* ]]
+    after=$(tk job get "${ws[@]}" --id "$JOB_ID" | jq -S .attributes)
+    [ "$before" = "$after" ]
+}
+
+@test "workspace project can be linked, preserved, replaced and cleared" {
+    first=$(tk project create "${org[@]}" --name "$key-a" | jq -er .id)
+    second=$(tk project create "${org[@]}" --name "$key-b" | jq -er .id)
+    tk workspace update "${org[@]}" --id "$WORKSPACE_ID" --project "$first"
+    tk workspace update "${org[@]}" --id "$WORKSPACE_ID" --description "$key"
+    tk workspace get "${org[@]}" --id "$WORKSPACE_ID" | jq -e --arg id "$first" '.relationships.project.data.id == $id'
+    tk workspace update "${org[@]}" --id "$WORKSPACE_ID" --project "$second"
+    tk workspace get "${org[@]}" --id "$WORKSPACE_ID" | jq -e --arg id "$second" '.relationships.project.data.id == $id'
+    tk workspace update "${org[@]}" --id "$WORKSPACE_ID" --project ""
+    tk workspace get "${org[@]}" --id "$WORKSPACE_ID" | jq -e '.relationships.project.data == null'
+    tk project delete "${org[@]}" --id "$first"
+    tk project delete "${org[@]}" --id "$second"
+}
