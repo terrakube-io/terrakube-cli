@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 
 	terrakube "github.com/terrakube-io/terrakube-go"
 
@@ -43,8 +44,9 @@ func init() {
 		Get: func(ctx context.Context, c *terrakube.Client, pIDs []string, id string) (*terrakube.Address, error) {
 			return c.Addresses.Get(ctx, pIDs[0], pIDs[1], id)
 		},
-		Create: func(ctx context.Context, c *terrakube.Client, pIDs []string, p terrakube.Patch) (*terrakube.Address, error) {
-			return c.Addresses.CreateFields(ctx, pIDs[0], pIDs[1], p)
+		HiddenVerbs: []string{"create"},
+		Create: func(context.Context, *terrakube.Client, []string, terrakube.Patch) (*terrakube.Address, error) {
+			return nil, errors.New("Terrakube 2.34.3 requires an address type. Use job create --target-addrs or --replace-addrs")
 		},
 		Update: func(ctx context.Context, c *terrakube.Client, pIDs []string, id string, p terrakube.Patch) (*terrakube.Address, error) {
 			return c.Addresses.UpdateFields(ctx, pIDs[0], pIDs[1], id, p)

@@ -89,7 +89,7 @@ func TestCmdActionCreateE2E(t *testing.T) {
 	ts := setupTestServer(handler)
 	defer ts.Close()
 
-	out, err := executeCommand("action", "create", "--name", "tf-plan")
+	out, err := executeCommand("action", "create", "--id", "docs", "--name", "tf-plan")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -105,6 +105,9 @@ func TestCmdActionCreateE2E(t *testing.T) {
 	data, ok := bodyMap["data"].(map[string]interface{})
 	if !ok {
 		t.Fatal("expected request body to contain data")
+	}
+	if data["id"] != "docs" {
+		t.Fatalf("missing primary ID: %v", data)
 	}
 	attrs, ok := data["attributes"].(map[string]interface{})
 	if !ok {

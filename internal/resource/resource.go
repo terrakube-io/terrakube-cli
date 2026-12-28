@@ -113,6 +113,8 @@ type Config[T any] struct {
 	ListFilters []ListFilter
 
 	CreateFlags func(cmd *cobra.Command)
+	// ClientID lets callers choose the resource ID at creation.
+	ClientID    bool
 	AfterCreate func(cmd *cobra.Command, ctx context.Context, c *terrakube.Client, parentIDs []string, created *T) error
 }
 
@@ -285,6 +287,12 @@ func newCreateCmd[T any](cfg Config[T]) *cobra.Command {
 			if err := addRelationships[T](ctx, client, cmd, cfg.Fields, parentIDs, &patch); err != nil {
 				return err
 			}
+			if cfg.ClientID {
+				patch.CreateID, _ = cmd.Flags().GetString("id")
+				if strings.TrimSpace(patch.CreateID) == "" {
+					return fmt.Errorf("--id must not be blank")
+				}
+			}
 			result, err := cfg.Create(ctx, client, parentIDs, patch)
 			if err != nil {
 				return err
@@ -299,6 +307,10 @@ func newCreateCmd[T any](cfg Config[T]) *cobra.Command {
 
 	addParentFlags(cmd, cfg.Parents)
 	addFieldFlags(cmd, cfg.Fields, true)
+	if cfg.ClientID {
+		cmd.Flags().String("id", "", "Client-assigned resource ID")
+		_ = cmd.MarkFlagRequired("id")
+	}
 	if cfg.CreateFlags != nil {
 		cfg.CreateFlags(cmd)
 	}

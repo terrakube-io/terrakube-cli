@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 
+	"github.com/google/uuid"
 	terrakube "github.com/terrakube-io/terrakube-go"
 
 	"terrakube/internal/resource"
@@ -45,6 +46,7 @@ func init() {
 			return c.Webhooks.Get(ctx, pIDs[0], pIDs[1], id)
 		},
 		Create: func(ctx context.Context, c *terrakube.Client, pIDs []string, p terrakube.Patch) (*terrakube.Webhook, error) {
+			p.CreateID = uuid.NewString()
 			return c.Webhooks.CreateFields(ctx, pIDs[0], pIDs[1], p)
 		},
 		Update: func(ctx context.Context, c *terrakube.Client, pIDs []string, id string, p terrakube.Patch) (*terrakube.Webhook, error) {

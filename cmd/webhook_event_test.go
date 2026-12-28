@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/google/jsonapi"
+	"github.com/google/uuid"
 	terrakube "github.com/terrakube-io/terrakube-go"
 )
 
@@ -135,6 +136,10 @@ func TestCmdWebhookEventCreateWithNewFields(t *testing.T) {
 
 	if !strings.Contains(out, "we-new") {
 		t.Errorf("expected output to contain 'we-new', got: %s", out)
+	}
+	var doc struct{ Data struct{ ID string } }
+	if json.Unmarshal(reqBody, &doc) != nil || uuid.Validate(doc.Data.ID) != nil {
+		t.Fatal("expected client-assigned UUID")
 	}
 	if !strings.Contains(string(reqBody), "REGEX") {
 		t.Errorf("expected request body to contain 'REGEX', got: %s", string(reqBody))
