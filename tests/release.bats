@@ -1,4 +1,5 @@
 #!/usr/bin/env bats
+load webhook_cleanup
 # Disposable 2.34.3 lab only. See README for the fixture contract.
 setup() {
     : "${TERRAKUBE_BIN:?}" "${TERRAKUBE_API_URL:?}" "${TERRAKUBE_TOKEN:?}"
@@ -29,7 +30,7 @@ teardown() {
         cleanup workspace update "${org[@]}" --id "$w" --vcs ""
         cleanup workspace delete "${org[@]}" --id "$w"
     fi
-    if [[ -n $v ]]; then cleanup vcs delete "${org[@]}" --id "$v"; fi
+    if [[ -n $v ]]; then delete_fixture_vcs "${org[@]}" --id "$v" || failed=1; fi
     if [[ -n $config ]]; then cleanup notification-configuration delete "${org[@]}" --id "$config"; fi
     if [[ -n $ref ]]; then cleanup collection-reference delete "${ws[@]}" --collection "$collection" --id "$ref"; fi
     if [[ -n $collection ]]; then cleanup collection delete "${org[@]}" --id "$collection"; fi
@@ -112,7 +113,7 @@ tk() { "$TERRAKUBE_BIN" "$@"; }
 
 @test "webhook and event IDs survive creation and priority can be zero" {
     v=$(tk vcs create "${org[@]}" --name "$key" --description fixture --vcs-type GITHUB --connection-type STANDALONE --client-id fixture --client-secret dummy --endpoint https://example.invalid --vcs-api-url https://example.invalid | jq -er .id)
-    w=$(tk workspace create "${org[@]}" --name "$key" --source https://example.invalid/team/repo --branch main --folder / --iac-type tofu --iac-version 1.12.5 --execution-mode remote --vcs "$v" | jq -er .id)
+    w=$(tk workspace create "${org[@]}" --name "$key" --source "https://example.invalid/team/$key" --branch main --folder / --iac-type tofu --iac-version 1.12.5 --execution-mode remote --vcs "$v" | jq -er .id)
     parent=("${org[@]}" -w "$w")
     hook=$(tk webhook create "${parent[@]}" --migrated-v2=true | jq -er .id)
     tk webhook get "${parent[@]}" --id "$hook" | jq -e '.attributes.migratedV2 == true'
