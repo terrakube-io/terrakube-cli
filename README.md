@@ -295,6 +295,17 @@ Use only a disposable instance with a fresh database. The suite changes data and
 
 For the read-only scenario, create a team in this organization with job management disabled. Export `TERRAKUBE_READER_TOKEN` for a member with read access and no elevated roles. The scenario skips when the token is absent. Use a workspace without a project for `WORKSPACE_ID`.
 
+For the migration scenario, run the disposable GitLab mock in the API's namespace before running Bats. Use only an isolated test cluster. The mock accepts test requests without authentication.
+
+```bash
+kubectl -n terrakube create configmap cli-gitlab --from-file=tests/gitlab_mock.py
+kubectl -n terrakube create -f tests/gitlab_mock.yaml
+kubectl -n terrakube wait --for=condition=Ready pod/cli-gitlab --timeout=180s
+kubectl -n terrakube port-forward svc/cli-gitlab 18080:8080
+```
+
+Keep forwarding open and export `GITLAB_MOCK_PORT=18080` in the test shell. The scenario skips if unset. After testing, stop forwarding and run `kubectl -n terrakube delete -f tests/gitlab_mock.yaml` and `kubectl -n terrakube delete configmap cli-gitlab`.
+
 Create an organization with the Plan template, admin access and two distinct workspaces. Export their IDs as `ORG_ID`, `WORKSPACE_ID` and `OTHER_WORKSPACE_ID`. Set the API URL and test PAT as above. Point psql at the disposable database using your local PostgreSQL connection settings. Use a new cancelled job and new fixtures each time.
 
 ```bash
