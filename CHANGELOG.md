@@ -8,6 +8,9 @@ All notable changes to the Terrakube CLI are listed here. The format follows [Ke
 
 - **Upgrading from RC.3** — Supply `-w` or a workspace environment default for `job create`. Job reads and actions remain organization-wide when you omit the workspace. Job, reference and notification commands reject mismatched parent selections.
 
+- Supply a nonblank `--id` on `action create`. The CLI trims surrounding whitespace and generates IDs for webhook and event creation.
+- Standalone `address create` is hidden and returns local guidance. Use `job create --target-addrs` or `--replace-addrs` on 2.34.3.
+
 ### Removed
 
 - Chocolatey publishing (#91). Every push to push.chocolatey.org returned 504 Gateway Timeout, from both the Linux and the Windows client, and no version reached the community repository. Windows users install from the release zips.

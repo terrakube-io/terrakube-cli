@@ -49,7 +49,7 @@ const (
 )
 
 var routeCases = []routeCase{
-	{cmd: "action", typ: "action", base: "action", create: []string{"--name", "n"}},
+	{cmd: "action", typ: "action", base: "action", create: []string{"--name", "n", "--id", "docs"}, update: []string{"--name", "updated"}},
 	{cmd: "address", typ: "address", parents: []string{"organization", "job"}, base: routeOrg + "job/{2}/address", create: []string{"--name", "n"}},
 	{cmd: "agent", typ: "agent", parents: []string{"organization"}, base: routeOrg + "agent", create: []string{"--name", "n", "--url", "http://a"}},
 	{cmd: "collection", typ: "collection", parents: []string{"organization"}, base: routeOrg + "collection", create: []string{"--name", "n"}},
@@ -242,6 +242,12 @@ func TestResourceRoutes(t *testing.T) {
 				resetGlobalFlags()
 				reqs := routeServer(t, c.typ)
 				full := slices.Concat([]string{c.cmd, verb}, args, verbArgs)
+				if c.cmd == "address" && verb == "create" {
+					if _, err := executeCommand(full...); err == nil || !strings.Contains(err.Error(), "--target-addrs") || len(reqs()) != 0 {
+						t.Fatalf("expected local job guidance, got %v", err)
+					}
+					return
+				}
 				if out, err := executeCommand(full...); err != nil {
 					t.Fatalf("%v: %v (out=%q)", full, err, out)
 				}

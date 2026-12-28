@@ -94,3 +94,15 @@ func TestCmdAddressListMissingOrg(t *testing.T) {
 		t.Errorf("expected error to mention organization, got: %v", err)
 	}
 }
+
+func TestAddressCreateGuidanceWithoutParents(t *testing.T) {
+	for _, args := range [][]string{{"address", "create"}, {"address", "create", "-o", "example", "--job", "42", "--name", "foo"}} {
+		resetGlobalFlags()
+		ts := setupTestServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("unexpected lookup") }))
+		_, err := executeCommand(args...)
+		ts.Close()
+		if err == nil || !strings.Contains(err.Error(), "--target-addrs") {
+			t.Fatalf("got %v", err)
+		}
+	}
+}
