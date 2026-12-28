@@ -160,3 +160,45 @@ tk() { "$TERRAKUBE_BIN" "$@"; }
     tk workspace update "${org[@]}" --id "$WORKSPACE_ID" --project ""
     tk workspace get "${org[@]}" --id "$WORKSPACE_ID" | jq -e '.relationships.project.data == null'
 }
+
+# The mock stores only hook IDs and modes. Reconciliation runs after commit.
+wait_for_mode() {
+    local attempt
+    for attempt in {1..30}; do
+        if curl -fsS --max-time 3 "$mock/state" | jq -e --arg mode "$1" '[.[]] == [$mode]' >/dev/null; then
+            return 0
+        fi
+        sleep 1
+    done
+    curl -fsS --max-time 3 "$mock/state"
+    return 1
+}
+
+@test "GitLab mock observes shared and legacy hooks and rejects a failed migration" {
+    [[ -n ${GITLAB_MOCK_PORT:-} ]] || skip "requires the disposable GitLab mock"
+    [[ $GITLAB_MOCK_PORT =~ ^[0-9]+$ ]]
+    mock="http://127.0.0.1:$GITLAB_MOCK_PORT"
+    api=http://cli-gitlab:8080
+    curl -fsS --max-time 3 -X POST "$mock/allow"
+    v=$(tk vcs create "${org[@]}" --name "$key" --description mock --vcs-type GITLAB --connection-type STANDALONE --client-id fixture --client-secret dummy --access-token fixture --endpoint "$api" --vcs-api-url "$api/api/v4" | jq -er .id)
+    w=$(tk workspace create "${org[@]}" --name "$key" --source "https://gitlab.invalid/team/$key" --branch main --folder / --iac-type tofu --iac-version 1.12.5 --execution-mode remote --vcs "$v" | jq -er .id)
+    parent=("${org[@]}" -w "$w")
+    hook=$(tk webhook create "${parent[@]}" --migrated-v2=false | jq -er .id)
+    event=$(tk webhook-event create "${parent[@]}" --webhook "$hook" --path '**' --path-type PATTERN --event PUSH --branch main --priority 1 --template-id Plan | jq -er .id)
+    wait_for_mode v1
+    tk webhook update "${parent[@]}" --id "$hook" --migrated-v2=true >/dev/null
+    tk webhook get "${parent[@]}" --id "$hook" | jq -e '.attributes.migratedV2 == true'
+    wait_for_mode v2
+
+    curl -fsS --max-time 3 -X POST "$mock/reject"
+    run tk webhook update "${parent[@]}" --id "$hook" --migrated-v2=false
+    curl -fsS --max-time 3 -X POST "$mock/allow"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *424* ]]
+    tk webhook get "${parent[@]}" --id "$hook" | jq -e '.attributes.migratedV2 == true'
+    wait_for_mode v2
+
+    tk webhook update "${parent[@]}" --id "$hook" --migrated-v2=false >/dev/null
+    tk webhook get "${parent[@]}" --id "$hook" | jq -e '.attributes.migratedV2 == false'
+    wait_for_mode v1
+}
