@@ -210,3 +210,11 @@ func TestCmdNotificationConfigurationFields(t *testing.T) {
 		})
 	}
 }
+
+func TestProjectDefaults(t *testing.T) {
+	runFieldCases(t, []fieldCase{{name: "ProjectDefaults", args: []string{"project", "update", "-o", polOrg, "--id", fieldID, "--inherit-agent=false", "--landing-tab", "teams"}, resp: &terrakube.Project{ID: fieldID}, attrs: map[string]any{"inheritAgent": false, "landingTab": "teams"}}})
+}
+
+func TestOrganizationDefaults(t *testing.T) {
+	runFieldCases(t, []fieldCase{{name: "OrganizationDefaults", args: []string{"organization", "update", "--id", polOrg, "--default-project-id", fieldID}, resp: &terrakube.Organization{ID: fieldID}, attrs: map[string]any{"default_project_id": "99999999-9999-4999-8999-999999999999"}}})
+}

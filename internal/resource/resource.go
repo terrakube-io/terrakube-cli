@@ -52,6 +52,7 @@ type ParentScope struct {
 // FieldDef maps a CLI flag to a struct field.
 type FieldDef struct {
 	CreateOnly  bool
+	UpdateOnly  bool
 	Choices     []string
 	StructField string
 	Flag        string
@@ -581,7 +582,7 @@ func addParentFlags(cmd *cobra.Command, parents []ParentScope) {
 
 func addFieldFlags(cmd *cobra.Command, fields []FieldDef, forCreate bool) {
 	for _, f := range fields {
-		if !forCreate && f.CreateOnly {
+		if forCreate && f.UpdateOnly || !forCreate && f.CreateOnly {
 			continue
 		}
 		desc := f.Description

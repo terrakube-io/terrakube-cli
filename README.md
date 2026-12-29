@@ -4,6 +4,8 @@ For full CLI reference documentation, visit our official guide at [https://docs.
 
 ---
 
+See the [Terrakube 2.35 command guide](docs/2.35.md) for preview features.
+
 ## Table of Contents
 
 - [Download & Installation](#download--installation)

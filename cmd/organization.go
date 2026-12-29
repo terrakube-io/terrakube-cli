@@ -18,6 +18,12 @@ func init() {
 		Name:    "organization",
 		Aliases: []string{"org", "orgs", "organizations"},
 		Fields: []resource.FieldDef{
+			{StructField: "ManagedInCodeRepository", Flag: "managed-in-code-repository", Type: resource.String, Description: "HTTP or HTTPS repository URL"},
+			{StructField: "ManagedInCodeMode", Flag: "managed-in-code-mode", Type: resource.String, Description: "UI management mode (warn or readonly)", Choices: []string{"warn", "readonly"}},
+			{StructField: "ProjectLandingTab", Flag: "project-landing-tab", Type: resource.String, Description: "Default project tab", Choices: []string{"overview", "workspaces", "variables", "policies", "teams", "general"}},
+			{StructField: "DefaultAgent", Flag: "default-agent", Type: resource.Relationship, Description: "Default agent UUID (empty to unlink)", RelType: "agent", UpdateOnly: true},
+			{StructField: "DefaultProjectID", Flag: "default-project-id", Type: resource.String, Description: "Default project UUID (schedules migration of unassigned workspaces)", UpdateOnly: true},
+
 			{StructField: "Name", Flag: "name", Short: "n", Type: resource.String, Required: true, Description: "Organization name"},
 			{StructField: "Description", Flag: "description", Short: "d", Type: resource.String, Description: "Organization description"},
 			{StructField: "ExecutionMode", Flag: "execution-mode", Short: "e", Type: resource.String, Description: "Execution mode (remote or local)"},
