@@ -26,6 +26,14 @@ func init() {
 			Resolver:  orgResolver,
 		}},
 		Fields: []resource.FieldDef{
+			{StructField: "OwnerTeam", Flag: "owner-team", Type: resource.String, Description: "Owning team"},
+			{StructField: "LandingTab", Flag: "landing-tab", Type: resource.String, Description: "Initial project tab", Choices: []string{"overview", "workspaces", "variables", "policies", "teams", "general"}},
+			{StructField: "DefaultTerraformVersion", Flag: "default-terraform-version", Type: resource.String, Description: "Terraform version for new workspaces"},
+			{StructField: "DefaultTemplate", Flag: "default-template", Type: resource.String, Description: "Workflow template name or ID", Resolver: templateResolver},
+			{StructField: "DefaultExecutionMode", Flag: "default-execution-mode", Type: resource.String, Description: "Execution mode for workspaces (remote or local)", Choices: []string{"remote", "local"}},
+			{StructField: "InheritAgent", Flag: "inherit-agent", Type: resource.Bool, Description: "Use the organization agent"},
+			{StructField: "DefaultAgent", Flag: "default-agent", Type: resource.Relationship, Description: "Agent name or ID (empty to unlink)", RelType: "agent", Resolver: agentResolver},
+
 			{StructField: "Name", Flag: "name", Short: "n", Type: resource.String, Required: true, Description: "Project name"},
 			{StructField: "Description", Flag: "description", Short: "d", Type: resource.String, Description: "Project description"},
 		},
