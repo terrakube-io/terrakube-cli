@@ -42,6 +42,8 @@ func init() {
 			},
 		},
 		Fields: []resource.FieldDef{
+			{StructField: "PRApplyRequirement", Flag: "pr-apply-requirement", Type: resource.String, Description: "Pull request apply requirement (WRITE or APPROVED)", Choices: []string{"WRITE", "APPROVED"}},
+
 			{StructField: "Branch", Flag: "branch", Type: resource.String, Description: "Branch to watch"},
 			{StructField: "Event", Flag: "event", Type: resource.String, Description: "Event type"},
 			{StructField: "Path", Flag: "path", Required: true, Type: resource.String, Description: "Webhook event path"},
