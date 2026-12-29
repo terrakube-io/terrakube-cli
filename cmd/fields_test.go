@@ -234,3 +234,7 @@ func TestDriftTransition(t *testing.T) {
 func TestApprovalFloor(t *testing.T) {
 	runFieldCases(t, []fieldCase{{name: "ApprovalFloor", args: []string{"organization", "update", "--id", polOrg, "--pr-apply-min-requirement", "APPROVED"}, resp: &terrakube.Organization{ID: fieldID}, attrs: map[string]any{"prApplyMinRequirement": "APPROVED"}}})
 }
+
+func TestAnnouncementSchedule(t *testing.T) {
+	runFieldCases(t, []fieldCase{{name: "AnnouncementSchedule", args: []string{"announcement", "update", "-o", polOrg, "--id", fieldID, "--starts-at", "2030-01-02T01:00:00+01:00", "--active=false"}, resp: &terrakube.Announcement{ID: fieldID}, attrs: map[string]any{"startsAt": "2030-01-02T00:00:00Z", "active": false}}})
+}
