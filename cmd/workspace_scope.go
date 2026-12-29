@@ -42,6 +42,10 @@ func checkJobWorkspace(ctx context.Context, c *terrakube.Client, ids []string, i
 
 // Reference item routes are global. Verify the collection's organization too.
 func scopedReference(ctx context.Context, c *terrakube.Client, ids []string, id string) (*terrakube.CollectionReference, error) {
+	target, err := referenceTargetFor(ids)
+	if err != nil {
+		return nil, err
+	}
 	if _, err := c.Collections.Get(ctx, ids[0], ids[1]); err != nil {
 		return nil, err
 	}
@@ -49,8 +53,8 @@ func scopedReference(ctx context.Context, c *terrakube.Client, ids []string, id 
 	if err != nil {
 		return nil, err
 	}
-	if ref.Collection == nil || !strings.EqualFold(ref.Collection.ID, ids[1]) || !matchesWorkspace(ref.Workspace, ids[2]) {
-		return nil, errors.New("reference does not match the selected collection and workspace")
+	if ref.Collection == nil || !strings.EqualFold(ref.Collection.ID, ids[1]) || !target.matches(ref) {
+		return nil, errors.New("reference does not match the selected collection and workspace, project or organization scope")
 	}
 	return ref, nil
 }
@@ -72,11 +76,15 @@ func workspaceOptions(opts *terrakube.ListOptions, id string) *terrakube.ListOpt
 	if id == "" {
 		return opts
 	}
+	return filteredOptions(opts, "workspace.id=="+resource.QuoteRSQL(id))
+}
+
+func filteredOptions(opts *terrakube.ListOptions, filter string) *terrakube.ListOptions {
 	var scoped terrakube.ListOptions
 	if opts != nil {
 		scoped = *opts
 	}
-	filter := "workspace.id==" + resource.QuoteRSQL(id)
+
 	if scoped.Filter != "" {
 		filter = "(" + scoped.Filter + ");" + filter
 	}

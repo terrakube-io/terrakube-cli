@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"context"
+	"errors"
+	"strings"
 
 	terrakube "github.com/terrakube-io/terrakube-go"
 
@@ -38,8 +40,10 @@ func init() {
 				ShortFlag: "w",
 				Aliases:   []string{"ws"},
 				IDFlag:    "workspace-id",
-				Resolver:  workspaceResolver,
+				Resolver:  workspaceResolver, Optional: true,
 			},
+			{Name: "project", Flag: "project", IDFlag: "project-id", Resolver: projectResolver, Optional: true},
+			{Name: "scope (WORKSPACE, PROJECT or ORGANIZATION)", Flag: "scope", RawID: true, Optional: true},
 		},
 		Fields: []resource.FieldDef{
 			{StructField: "Description", Flag: "description", Short: "d", Type: resource.String, Description: "Reference description"},
@@ -48,13 +52,17 @@ func init() {
 			return c.CollectionReferences.ListTopLevel(ctx, opts)
 		},
 		List: func(ctx context.Context, c *terrakube.Client, pIDs []string, opts *terrakube.ListOptions) ([]*terrakube.CollectionReference, error) {
-			refs, err := c.CollectionReferences.List(ctx, pIDs[0], pIDs[1], workspaceOptions(opts, pIDs[2]))
+			target, err := referenceTargetFor(pIDs)
+			if err != nil {
+				return nil, err
+			}
+			refs, err := c.CollectionReferences.List(ctx, pIDs[0], pIDs[1], target.options(opts))
 			if err != nil {
 				return nil, err
 			}
 			selected := refs[:0]
 			for _, ref := range refs {
-				if matchesWorkspace(ref.Workspace, pIDs[2]) {
+				if target.matches(ref) {
 					selected = append(selected, ref)
 				}
 			}
@@ -65,7 +73,17 @@ func init() {
 			return scopedReference(ctx, c, pIDs, id)
 		},
 		Create: func(ctx context.Context, c *terrakube.Client, pIDs []string, p terrakube.Patch) (*terrakube.CollectionReference, error) {
-			p.Relationships = map[string]terrakube.Relationship{"workspace": {Type: "workspace", ID: &pIDs[2]}}
+			target, err := referenceTargetFor(pIDs)
+			if err != nil {
+				return nil, err
+			}
+			if target.scope != "WORKSPACE" || pIDs[4] != "" {
+				p.Attributes["scope"] = target.scope
+			}
+			if target.id != "" {
+				kind := strings.ToLower(target.scope)
+				p.Relationships = map[string]terrakube.Relationship{kind: {Type: kind, ID: &target.id}}
+			}
 			return c.CollectionReferences.CreateFields(ctx, pIDs[0], pIDs[1], p)
 		},
 		Update: func(ctx context.Context, c *terrakube.Client, pIDs []string, id string, p terrakube.Patch) (*terrakube.CollectionReference, error) {
@@ -81,4 +99,41 @@ func init() {
 			return c.CollectionReferences.Delete(ctx, id)
 		},
 	})
+}
+
+type referenceTarget struct{ scope, id string }
+
+func referenceTargetFor(ids []string) (referenceTarget, error) {
+	ws, project, scope := ids[2], ids[3], ids[4]
+	switch {
+	case ws != "" && project == "" && (scope == "" || scope == "WORKSPACE"):
+		return referenceTarget{"WORKSPACE", ws}, nil
+	case project != "" && ws == "" && (scope == "" || scope == "PROJECT"):
+		return referenceTarget{"PROJECT", project}, nil
+	case ws == "" && project == "" && scope == "ORGANIZATION":
+		return referenceTarget{"ORGANIZATION", ""}, nil
+	default:
+		return referenceTarget{}, errors.New("select exactly one of --workspace, --project or --scope ORGANIZATION and ensure the scope matches")
+	}
+}
+
+func (t referenceTarget) matches(ref *terrakube.CollectionReference) bool {
+	if ref.Scope != nil && *ref.Scope != t.scope {
+		return false
+	}
+	switch t.scope {
+	case "WORKSPACE":
+		return ref.Project == nil && matchesWorkspace(ref.Workspace, t.id)
+	case "PROJECT":
+		return ref.Workspace == nil && ref.Project != nil && strings.EqualFold(ref.Project.ID, t.id)
+	default:
+		return ref.Scope != nil && ref.Workspace == nil && ref.Project == nil
+	}
+}
+
+func (t referenceTarget) options(opts *terrakube.ListOptions) *terrakube.ListOptions {
+	if t.id == "" {
+		return filteredOptions(opts, "scope=="+resource.QuoteRSQL(t.scope))
+	}
+	return filteredOptions(opts, strings.ToLower(t.scope)+".id=="+resource.QuoteRSQL(t.id))
 }
