@@ -18,6 +18,8 @@ func init() {
 		Name:    "organization",
 		Aliases: []string{"org", "orgs", "organizations"},
 		Fields: []resource.FieldDef{
+			{StructField: "PRApplyMinRequirement", Flag: "pr-apply-min-requirement", Type: resource.String, Description: "Minimum pull request apply requirement (WRITE or APPROVED)", Choices: []string{"WRITE", "APPROVED"}},
+
 			{StructField: "ManagedInCodeRepository", Flag: "managed-in-code-repository", Type: resource.String, Description: "HTTP or HTTPS repository URL"},
 			{StructField: "ManagedInCodeMode", Flag: "managed-in-code-mode", Type: resource.String, Description: "UI management mode (warn or readonly)", Choices: []string{"warn", "readonly"}},
 			{StructField: "ProjectLandingTab", Flag: "project-landing-tab", Type: resource.String, Description: "Default project tab", Choices: []string{"overview", "workspaces", "variables", "policies", "teams", "general"}},

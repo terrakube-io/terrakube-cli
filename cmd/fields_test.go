@@ -222,3 +222,15 @@ func TestOrganizationDefaults(t *testing.T) {
 func TestWorkspaceDrift(t *testing.T) {
 	runFieldCases(t, []fieldCase{{name: "WorkspaceDrift", args: []string{"workspace", "update", "-o", polOrg, "--id", fieldID, "--drift-auto-remediate=false", "--drift-schedule-mode", "NIGHTLY_BATCH", "--inherit-agent", "--project-remote-state=false"}, resp: &terrakube.Workspace{ID: fieldID}, attrs: map[string]any{"driftAutoRemediate": false, "driftScheduleMode": "NIGHTLY_BATCH", "inheritAgent": true, "projectRemoteState": false}}})
 }
+
+func TestDriftNotification(t *testing.T) {
+	runFieldCases(t, []fieldCase{{name: "DriftNotification", args: []string{"notification-trigger", "create", "-o", polOrg, "--notification-configuration", polWs, "--event-type", "DRIFT_DETECTED"}, resp: &terrakube.NotificationTrigger{ID: fieldID}, attrs: map[string]any{"eventType": "DRIFT_DETECTED"}}})
+}
+
+func TestDriftTransition(t *testing.T) {
+	runFieldCases(t, []fieldCase{{name: "DriftTransition", args: []string{"notification-trigger", "update", "-o", polOrg, "--notification-configuration", polWs, "--id", fieldID, "--event-type", "DRIFT_DETECTED"}, resp: &terrakube.NotificationTrigger{ID: fieldID}, attrs: map[string]any{"eventType": "DRIFT_DETECTED", "jobStatus": nil}}})
+}
+
+func TestApprovalFloor(t *testing.T) {
+	runFieldCases(t, []fieldCase{{name: "ApprovalFloor", args: []string{"organization", "update", "--id", polOrg, "--pr-apply-min-requirement", "APPROVED"}, resp: &terrakube.Organization{ID: fieldID}, attrs: map[string]any{"prApplyMinRequirement": "APPROVED"}}})
+}
