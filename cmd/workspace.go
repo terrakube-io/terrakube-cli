@@ -28,6 +28,15 @@ func init() {
 			},
 		},
 		Fields: []resource.FieldDef{
+			{StructField: "InheritExecutionMode", Flag: "inherit-execution-mode", Type: resource.Bool, Description: "Inherit the project execution mode"},
+			{StructField: "InheritAgent", Flag: "inherit-agent", Type: resource.Bool, Description: "Inherit the project agent"},
+			{StructField: "ProjectRemoteState", Flag: "project-remote-state", Type: resource.Bool, Description: "Share state within the project"},
+			{StructField: "DriftDetectionEnabled", Flag: "drift-detection-enabled", Type: resource.Bool, Description: "Enable scheduled drift detection"},
+			{StructField: "DriftScheduleMode", Flag: "drift-schedule-mode", Type: resource.String, Description: "Drift schedule (NIGHTLY_BATCH or CUSTOM)", Choices: []string{"NIGHTLY_BATCH", "CUSTOM"}},
+			{StructField: "DriftCron", Flag: "drift-cron", Type: resource.String, Description: "Custom drift cron expression"},
+			{StructField: "DriftTimezone", Flag: "drift-timezone", Type: resource.String, Description: "Time zone for custom drift schedule"},
+			{StructField: "DriftAutoRemediate", Flag: "drift-auto-remediate", Type: resource.Bool, Description: "Automatically remediate detected drift"},
+
 			{StructField: "Name", Flag: "name", Short: "n", Type: resource.String, Required: true, Description: "Workspace name"},
 			{StructField: "Description", Flag: "description", Short: "d", Type: resource.String, Description: "Workspace description"},
 			{StructField: "Source", Flag: "source", Short: "s", Type: resource.String, Description: "Repository source URL"},
