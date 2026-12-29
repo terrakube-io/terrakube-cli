@@ -249,3 +249,7 @@ func TestRejectPrivateKeyArmor(t *testing.T) {
 		t.Fatal("accepted private key armor")
 	}
 }
+
+func TestWebhookApproval(t *testing.T) {
+	runFieldCases(t, []fieldCase{{name: "WebhookApproval", args: []string{"webhook-event", "update", "-o", polOrg, "-w", polWs, "--webhook", fieldID, "--id", fieldID, "--pr-apply-requirement", "APPROVED"}, resp: &terrakube.WebhookEvent{ID: fieldID}, attrs: map[string]any{"prApplyRequirement": "APPROVED"}}})
+}
