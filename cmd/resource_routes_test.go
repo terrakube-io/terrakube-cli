@@ -49,6 +49,7 @@ const (
 )
 
 var routeCases = []routeCase{
+	{cmd: "project-tag", typ: "project_tag", parents: []string{"organization", "project"}, base: routeOrg + "project/{2}/projectTag", create: []string{"--tag-id", fieldID}},
 	{cmd: "project-summary", typ: "project_summary", parents: []string{"organization"}, base: routeOrg + "projectSummary", verbs: []string{"list", "get"}},
 	{cmd: "action", typ: "action", base: "action", create: []string{"--name", "n", "--id", "docs", "--type", "text", "--action", "{}", "--display-criteria", "{}", "--label", "example", "--category", "docs", "--version", "1"}, update: []string{"--name", "updated"}},
 	{cmd: "address", typ: "address", parents: []string{"organization", "job"}, base: routeOrg + "job/{2}/address", create: []string{"--name", "n"}},
