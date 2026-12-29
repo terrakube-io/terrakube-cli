@@ -238,3 +238,14 @@ func TestApprovalFloor(t *testing.T) {
 func TestAnnouncementSchedule(t *testing.T) {
 	runFieldCases(t, []fieldCase{{name: "AnnouncementSchedule", args: []string{"announcement", "update", "-o", polOrg, "--id", fieldID, "--starts-at", "2030-01-02T01:00:00+01:00", "--active=false"}, resp: &terrakube.Announcement{ID: fieldID}, attrs: map[string]any{"startsAt": "2030-01-02T00:00:00Z", "active": false}}})
 }
+
+func TestHostedProvider(t *testing.T) {
+	runFieldCases(t, []fieldCase{{name: "HostedProvider", args: []string{"provider", "create", "-o", polOrg, "--name", "demo", "--hosted"}, resp: &terrakube.Provider{ID: fieldID}, attrs: map[string]any{"name": "demo", "hosted": true}}})
+}
+
+func TestRejectPrivateKeyArmor(t *testing.T) {
+	private := "-----BEGIN PGP PRIVATE KEY BLOCK-----\nfixture\n-----END PGP PRIVATE KEY BLOCK-----"
+	if validPublicArmor(private) || validPublicArmor("-----BEGIN PGP PUBLIC KEY BLOCK-----\n"+private+"\n-----END PGP PUBLIC KEY BLOCK-----") {
+		t.Fatal("accepted private key armor")
+	}
+}
