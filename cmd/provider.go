@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"context"
+	"errors"
 
 	terrakube "github.com/terrakube-io/terrakube-go"
 
@@ -26,6 +27,8 @@ func init() {
 			Resolver:  orgResolver,
 		}},
 		Fields: []resource.FieldDef{
+			{StructField: "Hosted", Flag: "hosted", Type: resource.Bool, Description: "Host provider releases in Terrakube", CreateOnly: true},
+
 			{StructField: "Name", Flag: "name", Short: "n", Type: resource.String, Required: true, Description: "Provider name"},
 			{StructField: "Description", Flag: "description", Short: "d", Type: resource.String, Description: "Provider description"},
 			{StructField: "Imported", Flag: "imported", Type: resource.Bool, Description: "Whether provider is imported"},
@@ -38,6 +41,10 @@ func init() {
 			return c.Providers.Get(ctx, pIDs[0], id)
 		},
 		Create: func(ctx context.Context, c *terrakube.Client, pIDs []string, p terrakube.Patch) (*terrakube.Provider, error) {
+			hosted, _ := p.Attributes["hosted"].(*bool)
+			if hosted != nil && *hosted && p.Attributes["imported"] == true {
+				return nil, errors.New("--hosted and --imported cannot both be true")
+			}
 			return c.Providers.CreateFields(ctx, pIDs[0], p)
 		},
 		Update: func(ctx context.Context, c *terrakube.Client, pIDs []string, id string, p terrakube.Patch) (*terrakube.Provider, error) {

@@ -17,6 +17,7 @@ var routeParents = []string{
 	"11111111-1111-4111-8111-111111111111",
 	"22222222-2222-4222-8222-222222222222",
 	"33333333-3333-4333-8333-333333333333",
+	"44444444-4444-4444-8444-444444444444",
 }
 
 const routeID = "99999999-9999-4999-8999-999999999999"
@@ -49,6 +50,10 @@ const (
 )
 
 var routeCases = []routeCase{
+	{cmd: "provider-signing-key", typ: "provider_signing_key", parents: []string{"organization"}, base: routeOrg + "providerSigningKey", create: []string{"--ascii-armor", "-----BEGIN PGP PUBLIC KEY BLOCK-----\nfixture\n-----END PGP PUBLIC KEY BLOCK-----"}, update: []string{"--description", "rotated"}},
+	{cmd: "provider-publish-event", typ: "provider_publish_event", parents: []string{"organization"}, base: routeOrg + "providerPublishEvent", verbs: []string{"list", "get"}},
+	{cmd: "provider-documentation", typ: "provider_documentation", parents: []string{"organization", "provider", "provider-version"}, base: routeOrg + "provider/{2}/version/{3}/documentation", verbs: []string{"get", "delete"}},
+	{cmd: "provider-documentation-page", typ: "provider_documentation_page", parents: []string{"organization", "provider", "provider-version", "documentation"}, base: routeOrg + "provider/{2}/version/{3}/documentation/{4}/page", verbs: []string{"list", "get"}},
 	{cmd: "announcement", typ: "announcement", parents: []string{"organization"}, base: routeOrg + "announcement", create: []string{"--title", "Maintenance", "--message", "Read only"}},
 	{cmd: "project-tag", typ: "project_tag", parents: []string{"organization", "project"}, base: routeOrg + "project/{2}/projectTag", create: []string{"--tag-id", fieldID}},
 	{cmd: "project-summary", typ: "project_summary", parents: []string{"organization"}, base: routeOrg + "projectSummary", verbs: []string{"list", "get"}},
@@ -210,7 +215,7 @@ func routeServer(t *testing.T, typ string) (reqs func() []string) {
 func TestResourceRoutes(t *testing.T) {
 	for _, c := range routeCases {
 		args := []string{}
-		fill := strings.NewReplacer("{1}", routeParents[0], "{2}", routeParents[1], "{3}", routeParents[2]).Replace
+		fill := strings.NewReplacer("{1}", routeParents[0], "{2}", routeParents[1], "{3}", routeParents[2], "{4}", routeParents[3]).Replace
 		for i, name := range c.parents {
 			args = append(args, "--"+name, routeParents[i])
 		}
