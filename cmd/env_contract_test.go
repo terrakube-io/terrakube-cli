@@ -296,6 +296,25 @@ func TestEnvParentFlagForms(t *testing.T) {
 				if i == at {
 					flag = form
 				}
+				// Collection targets are mutually exclusive. Exercise the selected form
+				// alone and use workspace for the common organization/collection forms.
+				if c.Name() == "collection-reference" {
+					target := "workspace"
+					if at >= 0 && (parents[at].flag == "project" || parents[at].flag == "scope") {
+						target = parents[at].flag
+					}
+					if p.flag == "scope" || p.flag == "project" || p.flag == "workspace" {
+						if p.flag != target {
+							continue
+						}
+						value := routeParents[2]
+						if p.flag == "scope" {
+							value = "ORGANIZATION"
+						}
+						args = append(args, flag, value)
+						continue
+					}
+				}
 				args = append(args, flag, routeParents[i])
 			}
 			return args

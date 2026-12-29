@@ -73,3 +73,18 @@ func TestWorkspaceFilterPreservesOptions(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 }
+
+func TestReferenceTargets(t *testing.T) {
+	for _, ids := range [][]string{{"", "", "", "", ""}, {"", "", polWs, fieldID, ""}, {"", "", "", fieldID, "ORGANIZATION"}} {
+		if _, err := referenceTargetFor(ids); err == nil {
+			t.Errorf("accepted ambiguous target %v", ids)
+		}
+	}
+	target := referenceTarget{"PROJECT", fieldID}
+	if target.matches(&terrakube.CollectionReference{Project: &terrakube.Project{ID: polWs}}) || !target.matches(&terrakube.CollectionReference{Project: &terrakube.Project{ID: fieldID}}) {
+		t.Fatal("project membership check failed")
+	}
+	if (referenceTarget{"ORGANIZATION", ""}).matches(&terrakube.CollectionReference{}) {
+		t.Fatal("missing scope was treated as organization-wide")
+	}
+}
